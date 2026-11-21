@@ -1,0 +1,170 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import { LayoutGrid, LogOut } from "lucide-react";
+import { useState, type ReactNode } from "react";
+
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { MOBILE_PRIMARY_COUNT, ROLE_LABELS, navForRole, type NavItem } from "@/lib/navigation";
+import { usePreviewRole } from "@/lib/preview-role";
+import { RT_INFO } from "@/lib/rt-info";
+import { cn } from "@/lib/utils";
+import { RoleSwitcher } from "./RoleSwitcher";
+
+function Brand({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent font-bold text-accent-foreground">
+        07
+      </div>
+      {!compact && (
+        <div className="leading-tight">
+          <div className="text-sm font-bold">{RT_INFO.shortName}</div>
+          <div className="text-xs opacity-70">{RT_INFO.cluster}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SideLink({ item, active, onClick }: { item: NavItem; active: boolean; onClick?: () => void }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      to={item.to}
+      onClick={onClick}
+      className={cn(
+        "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+        active
+          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+          : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+      )}
+    >
+      <Icon className={cn("size-[18px]", active && "text-sidebar-primary")} />
+      {item.label}
+    </Link>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { role } = usePreviewRole();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const items = navForRole(role);
+  const primary = items.slice(0, MOBILE_PRIMARY_COUNT);
+  const hasMore = items.length > MOBILE_PRIMARY_COUNT;
+  const moreActive = hasMore && !primary.some((i) => i.to === pathname);
+
+  return (
+    <div className="min-h-screen bg-background md:flex">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
+        <div className="border-b border-sidebar-border px-5 py-5 text-sidebar-accent-foreground">
+          <Brand />
+        </div>
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+          {items.map((item) => (
+            <SideLink key={item.to} item={item} active={pathname === item.to} />
+          ))}
+        </nav>
+        <div className="space-y-3 border-t border-sidebar-border p-4">
+          <RoleSwitcher tone="dark" />
+          <Link
+            to="/"
+            className="flex items-center gap-2 text-xs text-sidebar-foreground/70 hover:text-sidebar-accent-foreground"
+          >
+            <LogOut className="size-3.5" /> Keluar
+          </Link>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile top bar */}
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-navy px-4 py-3 text-navy-foreground md:hidden">
+          <Brand />
+          <span className="rounded-full bg-navy-foreground/10 px-3 py-1 text-xs font-medium">
+            {ROLE_LABELS[role]}
+          </span>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-10 md:pt-8">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile bottom navigation */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-safe shadow-float md:hidden">
+        <div className="grid grid-cols-5">
+          {primary.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.to;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={cn(
+                  "flex flex-col items-center gap-1 pb-1 pt-2.5 text-[11px] font-medium",
+                  active ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                <span
+                  className={cn(
+                    "grid h-7 w-12 place-items-center rounded-full transition-colors",
+                    active && "bg-accent-soft text-accent",
+                  )}
+                >
+                  <Icon className="size-5" />
+                </span>
+                {item.short}
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className={cn(
+              "flex flex-col items-center gap-1 pb-1 pt-2.5 text-[11px] font-medium",
+              moreActive ? "text-primary" : "text-muted-foreground",
+            )}
+          >
+            <span
+              className={cn(
+                "grid h-7 w-12 place-items-center rounded-full",
+                moreActive && "bg-accent-soft text-accent",
+              )}
+            >
+              <LayoutGrid className="size-5" />
+            </span>
+            Menu
+          </button>
+        </div>
+      </nav>
+
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="bottom" className="rounded-t-3xl border-0 bg-sidebar p-5 text-sidebar-foreground">
+          <SheetHeader className="mb-2 text-left">
+            <SheetTitle className="text-sidebar-accent-foreground">Menu</SheetTitle>
+          </SheetHeader>
+          <nav className="grid gap-1">
+            {items.map((item) => (
+              <SideLink
+                key={item.to}
+                item={item}
+                active={pathname === item.to}
+                onClick={() => setMenuOpen(false)}
+              />
+            ))}
+          </nav>
+          <div className="mt-4 space-y-3 border-t border-sidebar-border pt-4">
+            <RoleSwitcher tone="dark" onChange={() => setMenuOpen(false)} />
+            <Link
+              to="/"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2 text-sm text-sidebar-foreground/70"
+            >
+              <LogOut className="size-4" /> Keluar
+            </Link>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

@@ -1,0 +1,65 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { FileSpreadsheet, FileText, Megaphone } from "lucide-react";
+
+import { notReadyYet } from "@/components/app/notify";
+import { PageHeader, Panel } from "@/components/app/ui";
+import { Button } from "@/components/ui/button";
+import { usePreviewRole } from "@/lib/preview-role";
+import { pageHead } from "@/lib/seo";
+
+export const Route = createFileRoute("/_app/laporan")({
+  head: () => pageHead("Laporan", "Laporan keuangan harian, bulanan, tahunan, rekap IPL, dan rekap tunggakan RT 007."),
+  component: ReportsPage,
+});
+
+const REPORTS = [
+  { title: "Laporan harian", desc: "Transaksi per hari" },
+  { title: "Laporan bulanan", desc: "Ringkasan per bulan" },
+  { title: "Laporan tahunan", desc: "Ringkasan per tahun" },
+  { title: "Pemasukan per kategori", desc: "IPL, iuran, sumbangan, lainnya" },
+  { title: "Pengeluaran per kategori", desc: "Kebersihan, honor, perawatan, dll." },
+  { title: "Saldo kas & rekening", desc: "Kas tunai dan Bank Mandiri" },
+  { title: "Rekap pembayaran IPL", desc: "Per rumah per periode" },
+  { title: "Rekap tunggakan warga", desc: "Rumah dengan tagihan belum lunas" },
+];
+
+function ReportsPage() {
+  const { role } = usePreviewRole();
+  return (
+    <div>
+      <PageHeader title="Laporan" description="Unduh dalam format Excel atau PDF" />
+
+      {role === "admin" && (
+        <div className="mb-5 flex flex-col gap-3 rounded-2xl bg-gradient-navy p-4 text-navy-foreground shadow-card sm:flex-row sm:items-center">
+          <Megaphone className="size-7 shrink-0 text-accent" />
+          <div className="flex-1 text-sm">
+            <div className="font-semibold">Laporan pertanggungjawaban warga</div>
+            <div className="text-navy-muted">Publikasikan laporan bulanan agar bisa dilihat semua warga dan dibagikan lewat WhatsApp.</div>
+          </div>
+          <Button variant="accent" onClick={() => notReadyYet("Publikasi laporan")}>
+            Buat laporan
+          </Button>
+        </div>
+      )}
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {REPORTS.map((r) => (
+          <Panel key={r.title}>
+            <div className="flex items-center gap-3">
+              <div className="flex-1">
+                <div className="font-semibold">{r.title}</div>
+                <div className="text-xs text-muted-foreground">{r.desc}</div>
+              </div>
+              <Button size="icon" variant="outline" aria-label={`Unduh ${r.title} Excel`} onClick={() => notReadyYet("Ekspor Excel")}>
+                <FileSpreadsheet className="text-success" />
+              </Button>
+              <Button size="icon" variant="outline" aria-label={`Unduh ${r.title} PDF`} onClick={() => notReadyYet("Ekspor PDF")}>
+                <FileText className="text-destructive" />
+              </Button>
+            </div>
+          </Panel>
+        ))}
+      </div>
+    </div>
+  );
+}
