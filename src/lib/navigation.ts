@@ -71,8 +71,28 @@ export function navForRole(role: Role): NavItem[] {
   return NAV_ITEMS.filter((item) => item.roles.includes(role));
 }
 
+// Sub-pages with stricter access than their parent menu.
+const SUB_PAGE_ACCESS: readonly { prefix: string; roles: readonly Role[] }[] = [
+  { prefix: "/laporan/perubahan-nominal", roles: ADMIN },
+];
+
+function normalize(path: string): string {
+  return path.length > 1 ? path.replace(/\/+$/, "") : path;
+}
+
+function matches(path: string, prefix: string): boolean {
+  return path === prefix || path.startsWith(`${prefix}/`);
+}
+
+export function isNavActive(pathname: string, to: AppPath): boolean {
+  return matches(normalize(pathname), to);
+}
+
 export function canAccess(role: Role, path: string): boolean {
-  const item = NAV_ITEMS.find((n) => n.to === path);
+  const p = normalize(path);
+  const sub = SUB_PAGE_ACCESS.find((r) => matches(p, r.prefix));
+  if (sub) return sub.roles.includes(role);
+  const item = NAV_ITEMS.find((n) => matches(p, n.to));
   return item ? item.roles.includes(role) : false;
 }
 

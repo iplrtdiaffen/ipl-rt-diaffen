@@ -8,6 +8,9 @@ Spesifikasi lengkap: docs/SPESIFIKASI.md
 - [ ] 4. Dashboard admin, bendahara, warga dengan data asli — menunggu tahap 2
 - [ ] 5. Data rumah dan warga (riwayat pemilik/penghuni) — menunggu tahap 2
 - [ ] 6. Tagihan IPL otomatis (tgl 1, jatuh tempo tgl 5, mulai Jan 2027)
+- [ ] 6a. Ubah nominal tagihan per rumah (admin, alasan, konfirmasi, riwayat, laporan)
+  - [x] Fitur lengkap dengan data contoh di perangkat
+  - [ ] Simpan ke Supabase (periksa tabel invoices/tariffs/activity_logs dulu; riwayat tak bisa dihapus lewat RLS) — menunggu tahap 2
 - [ ] 7. Pembayaran QRIS via Midtrans + webhook — menunggu tahap 2 dan kunci Midtrans (sandbox dulu)
 - [ ] 8. Pembukuan keuangan (kas tunai & Bank Mandiri)
 - [ ] 9. Laporan pertanggungjawaban warga (PDF, WhatsApp)

@@ -16,6 +16,8 @@ describe("hak akses menu", () => {
     expect(canAccess("bendahara", "/akun")).toBe(false);
     expect(canAccess("bendahara", "/whatsapp")).toBe(false);
     expect(canAccess("bendahara", "/keuangan")).toBe(true);
+    expect(canAccess("bendahara", "/tagihan/h-A-01")).toBe(true);
+    expect(canAccess("bendahara", "/laporan/bulanan")).toBe(true);
   });
 
   it("warga tidak bisa membuka data rumah lain atau keuangan RT", () => {
@@ -23,6 +25,14 @@ describe("hak akses menu", () => {
     expect(canAccess("warga", "/keuangan")).toBe(false);
     expect(canAccess("warga", "/pembayaran")).toBe(false);
     expect(homePathFor("warga")).toBe("/beranda");
+  });
+});
+
+describe("laporan perubahan nominal", () => {
+  it("hanya admin yang bisa membuka laporan perubahan nominal", () => {
+    expect(canAccess("admin", "/laporan/perubahan-nominal")).toBe(true);
+    expect(canAccess("bendahara", "/laporan/perubahan-nominal")).toBe(false);
+    expect(canAccess("warga", "/laporan/perubahan-nominal")).toBe(false);
   });
 });
 

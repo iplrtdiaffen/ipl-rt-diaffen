@@ -4,6 +4,13 @@ import type { Role } from "./navigation";
 // Temporary preview switcher used until real login (stage 3) replaces it.
 const STORAGE_KEY = "ipl-preview-role";
 
+// Name recorded in change history while previewing; real account names replace it after login.
+export const PREVIEW_ACTOR_NAMES: Record<Role, string> = {
+  admin: "Ketua RT (pratinjau)",
+  bendahara: "Bendahara (pratinjau)",
+  warga: "Warga (pratinjau)",
+};
+
 interface PreviewRoleState {
   role: Role;
   setRole: (role: Role) => void;

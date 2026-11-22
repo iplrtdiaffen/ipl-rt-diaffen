@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { Database, type LucideIcon } from "lucide-react";
+import { Database, FlaskConical, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -165,3 +165,29 @@ export function StatusBadge({
 export function SoonNote({ children }: { children: ReactNode }) {
   return <p className="mt-2 text-xs text-muted-foreground">{children}</p>;
 }
+
+export function DemoNotice({ children }: { children?: ReactNode }) {
+  return (
+    <div className="mb-5 flex gap-3 rounded-2xl border border-info/30 bg-info-soft p-4 text-sm">
+      <FlaskConical className="mt-0.5 size-5 shrink-0 text-info" />
+      <div>
+        <div className="font-semibold">Data contoh untuk uji coba</div>
+        <p className="mt-0.5 text-muted-foreground">
+          {children ??
+            "Perubahan hanya tersimpan di perangkat ini dan belum masuk ke database RT 007."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export const STATUS_BADGE: Record<
+  "scheduled" | "unpaid" | "partial" | "paid" | "late",
+  NonNullable<VariantProps<typeof statusBadge>["status"]>
+> = {
+  scheduled: "neutral",
+  unpaid: "unpaid",
+  partial: "partial",
+  paid: "paid",
+  late: "late",
+};

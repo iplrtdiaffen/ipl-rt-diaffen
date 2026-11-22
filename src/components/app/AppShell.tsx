@@ -3,7 +3,7 @@ import { LayoutGrid, LogOut } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { MOBILE_PRIMARY_COUNT, ROLE_LABELS, navForRole, type NavItem } from "@/lib/navigation";
+import { MOBILE_PRIMARY_COUNT, ROLE_LABELS, isNavActive, navForRole, type NavItem } from "@/lib/navigation";
 import { usePreviewRole } from "@/lib/preview-role";
 import { RT_INFO } from "@/lib/rt-info";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const items = navForRole(role);
   const primary = items.slice(0, MOBILE_PRIMARY_COUNT);
   const hasMore = items.length > MOBILE_PRIMARY_COUNT;
-  const moreActive = hasMore && !primary.some((i) => i.to === pathname);
+  const moreActive = hasMore && !primary.some((i) => isNavActive(pathname, i.to));
 
   return (
     <div className="min-h-screen bg-background md:flex">
@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {items.map((item) => (
-            <SideLink key={item.to} item={item} active={pathname === item.to} />
+            <SideLink key={item.to} item={item} active={isNavActive(pathname, item.to)} />
           ))}
         </nav>
         <div className="space-y-3 border-t border-sidebar-border p-4">
@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="grid grid-cols-5">
           {primary.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.to;
+            const active = isNavActive(pathname, item.to);
             return (
               <Link
                 key={item.to}
@@ -148,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <SideLink
                 key={item.to}
                 item={item}
-                active={pathname === item.to}
+                active={isNavActive(pathname, item.to)}
                 onClick={() => setMenuOpen(false)}
               />
             ))}

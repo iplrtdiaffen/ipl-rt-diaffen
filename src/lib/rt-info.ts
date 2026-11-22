@@ -1,4 +1,4 @@
-// Fixed facts about the neighbourhood. Tariff amounts are NOT here: the admin sets them.
+// Fixed facts about the neighbourhood. The IPL tariff lives in src/lib/billing (admin-adjustable).
 export const RT_INFO = {
   appName: "IPL RT 007 Diaffen BSI",
   shortName: "IPL RT 007",

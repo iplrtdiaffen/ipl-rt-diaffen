@@ -37,3 +37,5 @@ use the editor.
 - `src/lib/preview-role.tsx` is a temporary role switcher for previewing before login exists; remove it once auth is wired. Why: avoid shipping a client-side role switch.
 - Server-side work (WhatsApp sending, Midtrans webhook, scheduled billing) uses TanStack server functions/routes with secrets read server-side, not Supabase Edge Functions. Why: the stack runs server code in the app itself.
 - Use the user's existing Supabase tables (e.g. `notification_logs`) and never drop or rewrite existing tables, data, or RLS. Why: production data for 151 homes already exists.
+- Billing rules (status, remaining balance, amount changes) are pure functions in `src/lib/billing/`; UI and future server code must reuse them. Why: one tested source for money rules.
+- Until the database is connected, billing screens read temporary data from `src/lib/demo/` (seeded, persisted in browser storage). Why: the user asked to test features with temporary data before touching Supabase; replace the store, keep the rules.
