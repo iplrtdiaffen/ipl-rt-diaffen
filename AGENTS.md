@@ -34,7 +34,7 @@ use the editor.
 - Specification lives in `docs/SPESIFIKASI.md`; stage progress in `roadmap.md`. Why: the app is built in ordered stages.
 - Role-based menus and page access come from `src/lib/navigation.ts` (single source). Why: one place decides what admin, bendahara, warga can open.
 - Signed-in app pages live under the pathless `src/routes/_app/` layout (shell + access check); `/` is the sign-in page. Why: shared shell; move pages under the managed `_authenticated` gate when real login lands.
-- `src/lib/preview-role.tsx` is a temporary role switcher for previewing before login exists; remove it once auth is wired. Why: avoid shipping a client-side role switch.
+- Signed-in user and role come from `src/lib/auth.tsx` (Supabase session + existing `profiles.role`, `resident` maps to warga). Why: roles already live in the database and RLS uses them.
 - Server-side work (WhatsApp sending, Midtrans webhook, scheduled billing) uses TanStack server functions/routes with secrets read server-side, not Supabase Edge Functions. Why: the stack runs server code in the app itself.
 - Use the user's existing Supabase tables (e.g. `notification_logs`) and never drop or rewrite existing tables, data, or RLS. Why: production data for 151 homes already exists.
 - Billing rules (status, remaining balance, amount changes) are pure functions in `src/lib/billing/`; UI and future server code must reuse them. Why: one tested source for money rules.

@@ -4,7 +4,7 @@ import { ChevronRight, FileSpreadsheet, FileText, History, Megaphone, Receipt } 
 import { notReadyYet } from "@/components/app/notify";
 import { PageHeader, Panel } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
-import { usePreviewRole } from "@/lib/preview-role";
+import { useAppRole } from "@/lib/auth";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/_app/laporan/")({
@@ -24,7 +24,7 @@ const REPORTS = [
 ];
 
 function ReportsPage() {
-  const { role } = usePreviewRole();
+  const { role } = useAppRole();
   return (
     <div>
       <PageHeader title="Laporan" description="Unduh dalam format Excel atau PDF" />

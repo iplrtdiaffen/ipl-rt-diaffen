@@ -22,7 +22,7 @@ import {
 import { saveAmountChange } from "@/lib/demo/billing-store";
 import { DEMO_TODAY } from "@/lib/demo/seed";
 import { formatNumber, formatRupiah, periodLabel } from "@/lib/finance";
-import { PREVIEW_ACTOR_NAMES, usePreviewRole } from "@/lib/preview-role";
+import { useAppRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 export function ChangeAmountSheet({
@@ -36,7 +36,7 @@ export function ChangeAmountSheet({
   home: Home;
   state: BillingState;
 }) {
-  const { role } = usePreviewRole();
+  const { role, actorName } = useAppRole();
   const invoices = useMemo(
     () => state.invoices.filter((i) => i.homeId === home.id).sort((a, b) => a.year - b.year || a.month - b.month),
     [state.invoices, home.id],
@@ -64,7 +64,7 @@ export function ChangeAmountSheet({
     invoiceIds: [...selected],
     newAmount,
     reason,
-    actor: { name: PREVIEW_ACTOR_NAMES[role], role },
+    actor: { name: actorName, role },
     now: new Date(),
   };
   const error = validateAmountChange(state, input);
@@ -222,7 +222,7 @@ export function ChangeAmountSheet({
               </div>
               <div className="rounded-xl bg-muted p-3">
                 <div className="text-xs text-muted-foreground">Diubah oleh</div>
-                <div className="font-semibold">{PREVIEW_ACTOR_NAMES[role]}</div>
+                <div className="font-semibold">{actorName}</div>
               </div>
             </div>
             <div className="rounded-xl bg-muted p-3 text-sm">

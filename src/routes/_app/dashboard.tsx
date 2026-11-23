@@ -16,7 +16,7 @@ import {
 
 import { DatabaseNotice, EmptyState, PageHeader, Panel, StatCard } from "@/components/app/ui";
 import { formatRupiah, periodLabel } from "@/lib/finance";
-import { usePreviewRole } from "@/lib/preview-role";
+import { useAppRole } from "@/lib/auth";
 import { BILLING_RULES, RT_INFO } from "@/lib/rt-info";
 import { pageHead } from "@/lib/seo";
 
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_app/dashboard")({
 });
 
 function Dashboard() {
-  const { role } = usePreviewRole();
+  const { role } = useAppRole();
   const first = periodLabel(BILLING_RULES.firstPeriod.year, BILLING_RULES.firstPeriod.month);
 
   return (

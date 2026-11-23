@@ -1,12 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Building2, Lock, ShieldCheck, Users, Wallet } from "lucide-react";
+import { Building2, Loader2, Lock } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { notReadyYet } from "@/components/app/notify";
-import { homePathFor, type Role } from "@/lib/navigation";
-import { usePreviewRole } from "@/lib/preview-role";
+import { supabase } from "@/integrations/supabase/client";
+import { homePathFor } from "@/lib/navigation";
+import { useAuth } from "@/lib/auth";
 import { RT_INFO } from "@/lib/rt-info";
 import { pageHead } from "@/lib/seo";
 
@@ -19,19 +20,29 @@ export const Route = createFileRoute("/")({
   component: LoginPage,
 });
 
-const PREVIEWS: { role: Role; label: string; desc: string; icon: typeof ShieldCheck }[] = [
-  { role: "admin", label: "Admin / Ketua RT", desc: "Semua data dan pengaturan", icon: ShieldCheck },
-  { role: "bendahara", label: "Bendahara", desc: "Pembayaran dan keuangan", icon: Wallet },
-  { role: "warga", label: "Warga", desc: "Tagihan rumah sendiri", icon: Users },
-];
-
 function LoginPage() {
-  const { setRole } = usePreviewRole();
+  const { loading, userId, role } = useAuth();
   const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const openPreview = (role: Role) => {
-    setRole(role);
-    navigate({ to: homePathFor(role) });
+  useEffect(() => {
+    if (!loading && userId && role) navigate({ to: homePathFor(role), replace: true });
+  }, [loading, userId, role, navigate]);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!email.trim() || !password) {
+      setError("Isi email dan kata sandi.");
+      return;
+    }
+    setSubmitting(true);
+    const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setSubmitting(false);
+    if (err) setError("Email atau kata sandi salah.");
   };
 
   return (
@@ -81,50 +92,47 @@ function LoginPage() {
 
           <form
             className="mt-6 space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              notReadyYet("Login");
-            }}
+            onSubmit={onSubmit}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email atau nomor rumah</Label>
-              <Input id="email" placeholder="contoh: A1-05" className="h-12 rounded-xl" />
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@email.com"
+                className="h-12 rounded-xl"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Kata sandi</Label>
-              <Input id="password" type="password" placeholder="••••••••" className="h-12 rounded-xl" />
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="h-12 rounded-xl"
+              />
             </div>
-            <Button type="submit" size="xl" className="w-full">
-              <Lock /> Masuk
+            {error && (
+              <p role="alert" className="text-sm font-medium text-destructive">
+                {error}
+              </p>
+            )}
+            {userId && !loading && !role && (
+              <p role="alert" className="text-sm font-medium text-destructive">
+                Akun Anda belum diberi peran. Hubungi Admin/Ketua RT.
+              </p>
+            )}
+            <Button type="submit" size="xl" className="w-full" disabled={submitting}>
+              {submitting ? <Loader2 className="animate-spin" /> : <Lock />} Masuk
             </Button>
           </form>
 
-          <div className="mt-8">
-            <div className="mb-3 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
-              Lihat pratinjau
-              <span className="h-px flex-1 bg-border" />
-            </div>
-            <div className="space-y-2">
-              {PREVIEWS.map(({ role, label, desc, icon: Icon }) => (
-                <button
-                  key={role}
-                  type="button"
-                  onClick={() => openPreview(role)}
-                  className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-card transition-colors hover:border-accent"
-                >
-                  <span className="grid size-10 place-items-center rounded-lg bg-primary-soft text-primary">
-                    <Icon className="size-5" />
-                  </span>
-                  <span className="flex-1">
-                    <span className="block text-sm font-semibold">{label}</span>
-                    <span className="block text-xs text-muted-foreground">{desc}</span>
-                  </span>
-                  <ArrowRight className="size-4 text-muted-foreground" />
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
     </div>

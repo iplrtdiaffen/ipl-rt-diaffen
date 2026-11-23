@@ -16,7 +16,7 @@ import {
 import { useBillingState } from "@/lib/demo/billing-store";
 import { DEMO_TODAY } from "@/lib/demo/seed";
 import { formatRupiah, periodLabel } from "@/lib/finance";
-import { usePreviewRole } from "@/lib/preview-role";
+import { useAppRole } from "@/lib/auth";
 import { pageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +36,7 @@ function Row({ label, value, strong, muted }: { label: string; value: string; st
 
 function HomeInvoicesPage() {
   const { homeId } = Route.useParams();
-  const { role } = usePreviewRole();
+  const { role } = useAppRole();
   const state = useBillingState();
   const [open, setOpen] = useState(false);
   const home = state.homes.find((h) => h.id === homeId);

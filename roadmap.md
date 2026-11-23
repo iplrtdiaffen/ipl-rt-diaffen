@@ -3,8 +3,8 @@
 Spesifikasi lengkap: docs/SPESIFIKASI.md
 
 - [x] 1. Struktur tampilan dan navigasi aplikasi
-- [ ] 2. Integrasi Supabase yang sudah ada — menunggu user menghubungkan External Supabase (Settings → General)
-- [ ] 3. Login dan hak akses (admin, bendahara, warga) — menunggu tahap 2
+- [x] 2. Integrasi Supabase yang sudah ada (terhubung)
+- [x] 3. Login dan hak akses (email + kata sandi, peran dari profiles)
 - [ ] 4. Dashboard admin, bendahara, warga dengan data asli — menunggu tahap 2
 - [ ] 5. Data rumah dan warga (riwayat pemilik/penghuni) — menunggu tahap 2
 - [ ] 6. Tagihan IPL otomatis (tgl 1, jatuh tempo tgl 5, mulai Jan 2027)

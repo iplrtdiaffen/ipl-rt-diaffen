@@ -1,13 +1,13 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { LayoutGrid, LogOut } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { MOBILE_PRIMARY_COUNT, ROLE_LABELS, isNavActive, navForRole, type NavItem } from "@/lib/navigation";
-import { usePreviewRole } from "@/lib/preview-role";
+import { useAppRole, useAuth } from "@/lib/auth";
 import { RT_INFO } from "@/lib/rt-info";
 import { cn } from "@/lib/utils";
-import { RoleSwitcher } from "./RoleSwitcher";
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -45,7 +45,17 @@ function SideLink({ item, active, onClick }: { item: NavItem; active: boolean; o
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { role } = usePreviewRole();
+  const { role, actorName } = useAppRole();
+  const { signOut } = useAuth();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const handleSignOut = async () => {
+    setMenuOpen(false);
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await signOut();
+    navigate({ to: "/", replace: true });
+  };
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [menuOpen, setMenuOpen] = useState(false);
   const items = navForRole(role);
@@ -66,13 +76,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="space-y-3 border-t border-sidebar-border p-4">
-          <RoleSwitcher tone="dark" />
-          <Link
-            to="/"
+          <div className="text-xs leading-tight">
+            <div className="font-semibold text-sidebar-accent-foreground">{actorName}</div>
+            <div className="text-sidebar-foreground/60">{ROLE_LABELS[role]}</div>
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
             className="flex items-center gap-2 text-xs text-sidebar-foreground/70 hover:text-sidebar-accent-foreground"
           >
             <LogOut className="size-3.5" /> Keluar
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -154,14 +168,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="mt-4 space-y-3 border-t border-sidebar-border pt-4">
-            <RoleSwitcher tone="dark" onChange={() => setMenuOpen(false)} />
-            <Link
-              to="/"
-              onClick={() => setMenuOpen(false)}
+            <div className="text-sm leading-tight">
+              <div className="font-semibold text-sidebar-accent-foreground">{actorName}</div>
+              <div className="text-xs text-sidebar-foreground/60">{ROLE_LABELS[role]}</div>
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
               className="flex items-center gap-2 text-sm text-sidebar-foreground/70"
             >
               <LogOut className="size-4" /> Keluar
-            </Link>
+            </button>
           </div>
         </SheetContent>
       </Sheet>
