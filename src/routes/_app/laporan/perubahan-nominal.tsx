@@ -3,10 +3,10 @@ import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { AmountChangeList } from "@/components/app/AmountChangeList";
-import { DemoNotice, PageHeader, Panel } from "@/components/app/ui";
+import { PageHeader, Panel } from "@/components/app/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useBillingState } from "@/lib/demo/billing-store";
-import { DEMO_YEAR } from "@/lib/demo/seed";
+import { useBilling } from "@/lib/billing/use-billing";
+import { BILLING_RULES } from "@/lib/rt-info";
 import { periodLabel } from "@/lib/finance";
 import { pageHead } from "@/lib/seo";
 
@@ -47,7 +47,7 @@ function FilterSelect({
 }
 
 function AmountChangeReport() {
-  const { changes, homes } = useBillingState();
+  const { changes, homes } = useBilling().state;
   const [period, setPeriod] = useState(ALL);
   const [homeId, setHomeId] = useState(ALL);
   const [admin, setAdmin] = useState(ALL);
@@ -57,7 +57,7 @@ function AmountChangeReport() {
     return homes.filter((h) => ids.has(h.id)).map((h) => ({ value: h.id, label: h.code }));
   }, [changes, homes]);
   const adminOptions = [...new Set(changes.map((c) => c.changedBy))].map((n) => ({ value: n, label: n }));
-  const periodOptions = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: periodLabel(DEMO_YEAR, i + 1) }));
+  const periodOptions = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: periodLabel(BILLING_RULES.firstPeriod.year, i + 1) }));
 
   const filtered = changes.filter(
     (c) =>
@@ -72,7 +72,6 @@ function AmountChangeReport() {
         <ArrowLeft className="size-4" /> Laporan
       </Link>
       <PageHeader title="Laporan Perubahan Nominal" description="Khusus admin · riwayat tidak dapat dihapus" />
-      <DemoNotice />
 
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <FilterSelect label="Periode" value={period} onChange={setPeriod} options={periodOptions} />

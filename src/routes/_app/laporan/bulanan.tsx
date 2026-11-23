@@ -2,11 +2,13 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { DemoNotice, PageHeader, Panel, STATUS_BADGE, StatCard, StatusBadge } from "@/components/app/ui";
+import { PageHeader, Panel, STATUS_BADGE, StatCard, StatusBadge } from "@/components/app/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { STATUS_LABELS, invoiceStatus, paidTotal, remainingAmount } from "@/lib/billing/amount-changes";
-import { useBillingState } from "@/lib/demo/billing-store";
-import { DEMO_TODAY, DEMO_YEAR } from "@/lib/demo/seed";
+import { useBilling } from "@/lib/billing/use-billing";
+import { BILLING_RULES } from "@/lib/rt-info";
+
+const YEAR = Math.max(new Date().getFullYear(), BILLING_RULES.firstPeriod.year);
 import { formatRupiah, periodLabel } from "@/lib/finance";
 import { pageHead } from "@/lib/seo";
 import { Banknote, Receipt, Scale, SlidersHorizontal } from "lucide-react";
@@ -19,19 +21,19 @@ export const Route = createFileRoute("/_app/laporan/bulanan")({
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 function MonthlyRecap() {
-  const state = useBillingState();
-  const [month, setMonth] = useState(DEMO_TODAY.getMonth() + 1);
+  const state = useBilling().state;
+  const [month, setMonth] = useState(new Date().getFullYear() === YEAR ? new Date().getMonth() + 1 : 1);
 
   const rows = useMemo(
     () =>
       state.invoices
-        .filter((i) => i.year === DEMO_YEAR && i.month === month)
+        .filter((i) => i.year === YEAR && i.month === month)
         .map((inv) => ({
           inv,
           home: state.homes.find((h) => h.id === inv.homeId),
           paid: paidTotal(inv.id, state.payments),
           remaining: remainingAmount(inv, state.payments),
-          status: invoiceStatus(inv, state.payments, DEMO_TODAY),
+          status: invoiceStatus(inv, state.payments, new Date()),
         })),
     [state, month],
   );
@@ -47,7 +49,6 @@ function MonthlyRecap() {
         <ArrowLeft className="size-4" /> Laporan
       </Link>
       <PageHeader title="Rekap Tagihan Bulanan" description="Memakai nominal akhir yang wajib dibayar warga" />
-      <DemoNotice />
 
       <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
         <SelectTrigger className="mb-4 h-11 rounded-xl bg-card md:w-64" aria-label="Pilih periode">
@@ -55,7 +56,7 @@ function MonthlyRecap() {
         </SelectTrigger>
         <SelectContent>
           {MONTHS.map((m) => (
-            <SelectItem key={m} value={String(m)}>{periodLabel(DEMO_YEAR, m)}</SelectItem>
+            <SelectItem key={m} value={String(m)}>{periodLabel(YEAR, m)}</SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -67,7 +68,7 @@ function MonthlyRecap() {
         <StatCard label="Nominal disesuaikan" value={String(adjusted)} hint="rumah" icon={SlidersHorizontal} tone="amber" />
       </div>
 
-      <Panel title={periodLabel(DEMO_YEAR, month)}>
+      <Panel title={periodLabel(YEAR, month)}>
         <ul className="-my-2 divide-y">
           {rows.map(({ inv, home, paid, remaining, status }) => {
             const isAdjusted = inv.amount !== inv.standardAmount;

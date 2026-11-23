@@ -5,14 +5,15 @@ Spesifikasi lengkap: docs/SPESIFIKASI.md
 - [x] 1. Struktur tampilan dan navigasi aplikasi
 - [x] 2. Integrasi Supabase yang sudah ada (terhubung)
 - [x] 3. Login dan hak akses (email + kata sandi, peran dari profiles)
-- [ ] 4. Dashboard admin, bendahara, warga dengan data asli — menunggu tahap 2
+- [x] 4. Dashboard: rumah aktif, penghuni, tagihan bulan berjalan dari database
 - [x] 5. Data rumah dan warga: tambah/edit rumah, pemilik, penghuni, ganti pemilik (change_home_owner), riwayat, audit log
-- [ ] 6. Tagihan IPL otomatis (tgl 1, jatuh tempo tgl 5, mulai Jan 2027)
+- [x] 6. Tagihan IPL disimpan di database (admin 'Siapkan tagihan', tanpa duplikat; terbit otomatis per bulan) (tgl 1, jatuh tempo tgl 5, mulai Jan 2027)
 - [ ] 6a. Ubah nominal tagihan per rumah (admin, alasan, konfirmasi, riwayat, laporan)
   - [x] Fitur lengkap dengan data contoh di perangkat
-  - [ ] Simpan ke Supabase (periksa tabel invoices/tariffs/activity_logs dulu; riwayat tak bisa dihapus lewat RLS) — menunggu tahap 2
+  - [x] Simpan ke Supabase (invoices + riwayat di activity_logs)
 - [ ] 7. Pembayaran QRIS via Midtrans + webhook — menunggu tahap 2 dan kunci Midtrans (sandbox dulu)
-- [ ] 8. Pembukuan keuangan (kas tunai & Bank Mandiri)
+- [ ] 7a. Catat pembayaran manual + kuitansi digital — berikutnya
+- [ ] 8. Pembukuan keuangan (kas tunai & Bank Mandiri) — butuh tabel kas baru (persetujuan)
 - [ ] 9. Laporan pertanggungjawaban warga (PDF, WhatsApp)
 - [ ] 10. Notifikasi WhatsApp Cloud API (Meta) — menunggu tahap 2 dan kredensial Meta
   - [x] Halaman Pengaturan WhatsApp khusus admin (status, nomor RT, uji koneksi, riwayat) — tampilan

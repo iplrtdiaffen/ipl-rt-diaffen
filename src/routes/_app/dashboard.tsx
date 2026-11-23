@@ -1,4 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { Users } from "lucide-react";
 import {
   AlertTriangle,
   BarChart3,
@@ -14,11 +17,14 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { DatabaseNotice, EmptyState, PageHeader, Panel, StatCard } from "@/components/app/ui";
+import { EmptyState, PageHeader, Panel, StatCard } from "@/components/app/ui";
 import { formatRupiah, periodLabel } from "@/lib/finance";
 import { useAppRole } from "@/lib/auth";
 import { BILLING_RULES, RT_INFO } from "@/lib/rt-info";
 import { pageHead } from "@/lib/seo";
+import { homeSummary, invoiceStatus, paidTotal } from "@/lib/billing/amount-changes";
+import { getDashboardStats } from "@/lib/billing/billing.functions";
+import { useBilling } from "@/lib/billing/use-billing";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () =>
@@ -29,6 +35,16 @@ export const Route = createFileRoute("/_app/dashboard")({
 function Dashboard() {
   const { role } = useAppRole();
   const first = periodLabel(BILLING_RULES.firstPeriod.year, BILLING_RULES.firstPeriod.month);
+  const statsFn = useServerFn(getDashboardStats);
+  const { data: stats } = useQuery({ queryKey: ["dashboard-stats"], queryFn: () => statsFn() });
+  const { state } = useBilling();
+  const today = new Date();
+  const current = state.invoices.filter((i) => i.year === today.getFullYear() && i.month === today.getMonth() + 1);
+  const paidHomes = current.filter((i) => invoiceStatus(i, state.payments, today) === "paid").length;
+  const totalBilled = current.reduce((s, i) => s + i.amount, 0);
+  const received = current.reduce((s, i) => s + paidTotal(i.id, state.payments), 0);
+  const arrears = state.homes.reduce((s, h) => s + homeSummary(state, h.id, today).outstanding, 0);
+  const dash = (n: number | undefined) => (n === undefined ? "…" : String(n));
 
   return (
     <div>
@@ -36,7 +52,6 @@ function Dashboard() {
         title={role === "admin" ? "Dashboard Admin" : "Dashboard Bendahara"}
         description={`${RT_INFO.rt} ${RT_INFO.rw} · ${RT_INFO.cluster}`}
       />
-      <DatabaseNotice />
 
       <div className="mb-5 flex items-center gap-3 rounded-2xl bg-gradient-navy p-4 text-navy-foreground shadow-card">
         <CalendarClock className="size-8 shrink-0 text-accent" />
@@ -51,12 +66,13 @@ function Dashboard() {
 
       <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Tagihan bulan berjalan</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total rumah" value={String(RT_INFO.totalHomes)} hint="Semua rumah aktif" icon={Building2} />
-        <StatCard label="Sudah bayar" value="0" hint="rumah" icon={CheckCircle2} tone="green" />
-        <StatCard label="Belum bayar" value="0" hint="rumah" icon={Clock} tone="amber" />
-        <StatCard label="Total tagihan" value={formatRupiah(0)} icon={Receipt} tone="blue" />
-        <StatCard label="Pembayaran masuk" value={formatRupiah(0)} icon={Wallet} tone="green" />
-        <StatCard label="Total tunggakan" value={formatRupiah(0)} icon={AlertTriangle} tone="red" />
+        <StatCard label="Rumah aktif" value={dash(stats?.activeHomes)} hint="Dari database" icon={Building2} />
+        <StatCard label="Penghuni terdaftar" value={dash(stats?.activeResidents)} hint="Warga aktif" icon={Users} tone="blue" />
+        <StatCard label="Sudah bayar" value={String(paidHomes)} hint="rumah" icon={CheckCircle2} tone="green" />
+        <StatCard label="Belum bayar" value={String(current.length - paidHomes)} hint="rumah" icon={Clock} tone="amber" />
+        <StatCard label="Total tagihan" value={formatRupiah(totalBilled)} icon={Receipt} tone="blue" />
+        <StatCard label="Pembayaran masuk" value={formatRupiah(received)} icon={Wallet} tone="green" />
+        <StatCard label="Total tunggakan" value={formatRupiah(arrears)} icon={AlertTriangle} tone="red" />
       </div>
 
       <h2 className="mb-3 mt-6 text-sm font-semibold text-muted-foreground">Keuangan RT</h2>

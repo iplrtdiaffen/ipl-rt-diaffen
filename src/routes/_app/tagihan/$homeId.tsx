@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { AmountChangeList } from "@/components/app/AmountChangeList";
 import { ChangeAmountSheet } from "@/components/app/ChangeAmountSheet";
-import { DemoNotice, EmptyState, Panel, STATUS_BADGE, StatusBadge } from "@/components/app/ui";
+import { EmptyState, Panel, STATUS_BADGE, StatusBadge } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import {
   STATUS_LABELS,
@@ -13,8 +13,7 @@ import {
   paidTotal,
   remainingAmount,
 } from "@/lib/billing/amount-changes";
-import { useBillingState } from "@/lib/demo/billing-store";
-import { DEMO_TODAY } from "@/lib/demo/seed";
+import { useBilling } from "@/lib/billing/use-billing";
 import { formatRupiah, periodLabel } from "@/lib/finance";
 import { useAppRole } from "@/lib/auth";
 import { pageHead } from "@/lib/seo";
@@ -37,10 +36,11 @@ function Row({ label, value, strong, muted }: { label: string; value: string; st
 function HomeInvoicesPage() {
   const { homeId } = Route.useParams();
   const { role } = useAppRole();
-  const state = useBillingState();
+  const { state, isLoading } = useBilling();
   const [open, setOpen] = useState(false);
   const home = state.homes.find((h) => h.id === homeId);
 
+  if (!home && isLoading) return <p className="py-10 text-center text-sm text-muted-foreground">Memuat tagihan…</p>;
   if (!home) {
     return (
       <EmptyState
@@ -51,7 +51,7 @@ function HomeInvoicesPage() {
     );
   }
 
-  const summary = homeSummary(state, home.id, DEMO_TODAY);
+  const summary = homeSummary(state, home.id, new Date());
   const changes = state.changes.filter((c) => c.homeId === home.id);
   const totalPaid = summary.invoices.reduce((s, i) => s + paidTotal(i.id, state.payments), 0);
 
@@ -67,7 +67,6 @@ function HomeInvoicesPage() {
           <p className="text-sm text-muted-foreground">{home.owner}</p>
         </div>
       </div>
-      <DemoNotice />
 
       <div className="mb-4 rounded-3xl bg-gradient-navy p-5 text-navy-foreground shadow-card">
         <div className="text-xs text-navy-muted">Sisa tagihan yang harus dibayar</div>
@@ -95,10 +94,11 @@ function HomeInvoicesPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-        <Panel title="Tagihan 2027">
+        <Panel title="Tagihan">
+          {summary.invoices.length === 0 && <p className="text-sm text-muted-foreground">Belum ada tagihan untuk rumah ini. Admin dapat menyiapkan tagihan dari halaman Tagihan IPL.</p>}
           <ul className="-my-1 space-y-3">
             {summary.invoices.map((inv) => {
-              const status = invoiceStatus(inv, state.payments, DEMO_TODAY);
+              const status = invoiceStatus(inv, state.payments, new Date());
               const paid = paidTotal(inv.id, state.payments);
               const adjusted = inv.amount !== inv.standardAmount;
               return (

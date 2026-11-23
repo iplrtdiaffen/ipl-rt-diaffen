@@ -115,10 +115,10 @@ export function DatabaseNotice({ children }: { children?: ReactNode }) {
     <div className="mb-5 flex gap-3 rounded-2xl border border-warning/30 bg-warning-soft p-4 text-sm">
       <Database className="mt-0.5 size-5 shrink-0 text-warning" />
       <div>
-        <div className="font-semibold">Database belum terhubung</div>
+        <div className="font-semibold">Fitur ini sedang disiapkan</div>
         <p className="mt-0.5 text-muted-foreground">
           {children ??
-            "Data asli 151 rumah akan tampil setelah database Supabase RT 007 dihubungkan."}
+            "Database sudah terhubung. Bagian ini akan terisi otomatis setelah fiturnya diaktifkan."}
         </p>
       </div>
     </div>

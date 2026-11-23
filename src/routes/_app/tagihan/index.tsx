@@ -1,14 +1,16 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { CalendarDays, ChevronRight, Receipt, RotateCcw, Search, Settings2 } from "lucide-react";
+import { CalendarDays, ChevronRight, Receipt, FilePlus2, Search, Settings2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
-import { DemoNotice, INVOICE_STATUSES, PageHeader, Panel, StatusBadge } from "@/components/app/ui";
+import { INVOICE_STATUSES, PageHeader, Panel, StatusBadge } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { STANDARD_IPL_AMOUNT, homeSummary } from "@/lib/billing/amount-changes";
-import { resetDemoData, useBillingState } from "@/lib/demo/billing-store";
-import { DEMO_TODAY } from "@/lib/demo/seed";
+import { prepareYearInvoices } from "@/lib/billing/billing.functions";
+import { BILLING_KEY, useBilling } from "@/lib/billing/use-billing";
 import { formatRupiah, periodLabel } from "@/lib/finance";
 import { useAppRole } from "@/lib/auth";
 import { BILLING_RULES } from "@/lib/rt-info";
@@ -21,7 +23,23 @@ export const Route = createFileRoute("/_app/tagihan/")({
 
 function InvoicesPage() {
   const { role } = useAppRole();
-  const state = useBillingState();
+  const { state, isLoading } = useBilling();
+  const qc = useQueryClient();
+  const prepareFn = useServerFn(prepareYearInvoices);
+  const [preparing, setPreparing] = useState(false);
+  const year = Math.max(new Date().getFullYear(), BILLING_RULES.firstPeriod.year);
+  const prepare = async () => {
+    setPreparing(true);
+    try {
+      const { created } = await prepareFn({ data: { year } });
+      await qc.invalidateQueries({ queryKey: BILLING_KEY });
+      toast.success(created ? `${created} tagihan ${year} disiapkan` : `Semua tagihan ${year} sudah ada`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal menyiapkan tagihan");
+    } finally {
+      setPreparing(false);
+    }
+  };
   const [query, setQuery] = useState("");
   const first = periodLabel(BILLING_RULES.firstPeriod.year, BILLING_RULES.firstPeriod.month);
 
@@ -29,7 +47,7 @@ function InvoicesPage() {
     const q = query.trim().toLowerCase();
     return state.homes
       .filter((h) => !q || h.code.toLowerCase().includes(q) || h.owner.toLowerCase().includes(q))
-      .map((h) => ({ home: h, summary: homeSummary(state, h.id, DEMO_TODAY) }));
+      .map((h) => ({ home: h, summary: homeSummary(state, h.id, new Date()) }));
   }, [state, query]);
 
   const adjustedHomes = new Set(state.changes.map((c) => c.homeId));
@@ -44,19 +62,17 @@ function InvoicesPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                resetDemoData();
-                toast.success("Data contoh dikembalikan ke awal");
-              }}
+              disabled={preparing}
+              onClick={prepare}
             >
-              <RotateCcw /> Atur ulang data contoh
+              <FilePlus2 /> {preparing ? "Menyiapkan…" : `Siapkan tagihan ${year}`}
             </Button>
           ) : undefined
         }
       />
-      <DemoNotice>
-        Posisi contoh: 15 April 2027 (Januari–April sudah diterbitkan). Perubahan hanya tersimpan di perangkat ini.
-      </DemoNotice>
+      <p className="mb-4 rounded-xl bg-primary-soft p-3 text-sm text-primary">
+        Tagihan per rumah tersimpan di database. Bulan yang belum tiba berstatus "Belum diterbitkan" dan otomatis terbit tanggal {BILLING_RULES.issueDay}. Tagihan tidak pernah dibuat dua kali.
+      </p>
 
       <div className="mb-5 grid gap-3 md:grid-cols-3">
         <Panel>
@@ -104,7 +120,8 @@ function InvoicesPage() {
         />
       </div>
 
-      <Panel title={`Rumah (${rows.length})`}>
+      <Panel title={isLoading ? "Memuat…" : `Rumah (${rows.length})`}>
+        {!isLoading && state.invoices.length === 0 && <p className="mb-2 text-sm text-muted-foreground">Belum ada tagihan. {role === "admin" ? `Tekan "Siapkan tagihan ${year}" untuk membuat tagihan semua rumah.` : "Menunggu admin menyiapkan tagihan."}</p>}
         <ul className="-my-2 divide-y">
           {rows.map(({ home, summary }) => (
             <li key={home.id}>

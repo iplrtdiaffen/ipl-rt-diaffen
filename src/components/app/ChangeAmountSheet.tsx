@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  AmountChangeError,
   MIN_REASON_LENGTH,
   STATUS_LABELS,
   canChangeAmount,
@@ -19,8 +18,10 @@ import {
   type BillingState,
   type Home,
 } from "@/lib/billing/amount-changes";
-import { saveAmountChange } from "@/lib/demo/billing-store";
-import { DEMO_TODAY } from "@/lib/demo/seed";
+import { useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { changeInvoiceAmount } from "@/lib/billing/billing.functions";
+import { BILLING_KEY } from "@/lib/billing/use-billing";
 import { formatNumber, formatRupiah, periodLabel } from "@/lib/finance";
 import { useAppRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -78,16 +79,24 @@ export function ChangeAmountSheet({
     setSelected(next);
   };
 
-  const save = () => {
+  const qc = useQueryClient();
+  const changeFn = useServerFn(changeInvoiceAmount);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
     try {
-      const changes = saveAmountChange({ ...input, now: new Date() });
-      toast.success(`Nominal ${changes.length} tagihan ${home.code} berhasil diubah`, {
+      const { count } = await changeFn({ data: { homeId: home.id, invoiceIds: [...selected], newAmount, reason, actorName } });
+      await qc.invalidateQueries({ queryKey: BILLING_KEY });
+      toast.success(`Nominal ${count} tagihan ${home.code} berhasil diubah`, {
         description: `Menjadi ${formatRupiah(newAmount)} per bulan. Riwayat perubahan sudah dicatat.`,
       });
       onOpenChange(false);
       reset();
     } catch (e) {
-      toast.error(e instanceof AmountChangeError ? e.message : "Perubahan gagal disimpan.");
+      toast.error(e instanceof Error ? e.message : "Perubahan gagal disimpan.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -130,7 +139,7 @@ export function ChangeAmountSheet({
                 <ul className="divide-y rounded-xl border">
                   {editable.map((inv) => {
                     const paid = paidTotal(inv.id, state.payments);
-                    const status = invoiceStatus(inv, state.payments, DEMO_TODAY);
+                    const status = invoiceStatus(inv, state.payments, new Date());
                     return (
                       <li key={inv.id}>
                         <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5">
@@ -233,7 +242,7 @@ export function ChangeAmountSheet({
               <Button variant="outline" size="xl" onClick={() => setStep("form")}>
                 <ArrowLeft /> Kembali
               </Button>
-              <Button variant="accent" size="xl" onClick={save}>
+              <Button variant="accent" size="xl" onClick={save} disabled={saving}>
                 Simpan
               </Button>
             </div>
