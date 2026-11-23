@@ -14,7 +14,7 @@ export function AmountChangeList({
   emptyText?: string;
 }) {
   if (changes.length === 0) return <EmptyState icon={History} title={emptyText} />;
-  const sorted = [...changes].sort((a, b) => b.changedAt.localeCompare(a.changedAt) || b.id.localeCompare(a.id));
+  const sorted = [...changes].sort((a, b) => b.changedAt.localeCompare(a.changedAt) || b.year - a.year || b.month - a.month);
 
   return (
     <ul className="divide-y">

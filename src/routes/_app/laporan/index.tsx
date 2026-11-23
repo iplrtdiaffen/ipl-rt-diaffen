@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { FileSpreadsheet, FileText, Megaphone } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { ChevronRight, FileSpreadsheet, FileText, History, Megaphone, Receipt } from "lucide-react";
 
 import { notReadyYet } from "@/components/app/notify";
 import { PageHeader, Panel } from "@/components/app/ui";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { usePreviewRole } from "@/lib/preview-role";
 import { pageHead } from "@/lib/seo";
 
-export const Route = createFileRoute("/_app/laporan")({
+export const Route = createFileRoute("/_app/laporan/")({
   head: () => pageHead("Laporan", "Laporan keuangan harian, bulanan, tahunan, rekap IPL, dan rekap tunggakan RT 007."),
   component: ReportsPage,
 });
@@ -41,6 +41,27 @@ function ReportsPage() {
           </Button>
         </div>
       )}
+
+      <div className="mb-5 grid gap-3 md:grid-cols-2">
+        <Link to="/laporan/bulanan" className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors hover:border-accent">
+          <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent"><Receipt className="size-5" /></span>
+          <span className="flex-1">
+            <span className="block font-semibold">Rekap tagihan bulanan</span>
+            <span className="block text-xs text-muted-foreground">Nominal akhir wajib bayar, pembayaran, dan sisa per rumah</span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+        {role === "admin" && (
+          <Link to="/laporan/perubahan-nominal" className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors hover:border-accent">
+            <span className="grid size-10 place-items-center rounded-lg bg-primary-soft text-primary"><History className="size-5" /></span>
+            <span className="flex-1">
+              <span className="block font-semibold">Laporan perubahan nominal</span>
+              <span className="block text-xs text-muted-foreground">Per periode, rumah, dan akun admin</span>
+            </span>
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </Link>
+        )}
+      </div>
 
       <div className="grid gap-3 md:grid-cols-2">
         {REPORTS.map((r) => (

@@ -30,7 +30,8 @@ function SettingsPage() {
           >
             <div className="space-y-1.5">
               <Label htmlFor="tarif">Tarif per rumah per bulan (Rp)</Label>
-              <Input id="tarif" inputMode="numeric" placeholder="Belum diatur" className="h-11 rounded-xl" />
+              <Input id="tarif" inputMode="numeric" defaultValue="120.000" className="h-11 rounded-xl" />
+              <p className="text-xs text-muted-foreground">Nominal standar saat ini Rp120.000. Nominal per rumah bisa disesuaikan di menu Tagihan IPL.</p>
             </div>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-xl bg-muted p-3">
