@@ -67,7 +67,8 @@ function Dashboard() {
       <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Tagihan bulan berjalan</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Rumah aktif" value={dash(stats?.activeHomes)} hint="Dari database" icon={Building2} />
-        <StatCard label="Penghuni terdaftar" value={dash(stats?.activeResidents)} hint="Warga aktif" icon={Users} tone="blue" />
+        <StatCard label="Pemilik terdaftar" value={dash(stats?.activeOwners)} hint="Pemilik rumah aktif" icon={UserRound} tone="blue" />
+        <StatCard label="Penghuni" value={dash(stats?.activeOccupants)} hint="Penyewa, keluarga & penghuni" icon={Users} tone="blue" />
         <StatCard label="Sudah bayar" value={String(paidHomes)} hint="rumah" icon={CheckCircle2} tone="green" />
         <StatCard label="Belum bayar" value={String(current.length - paidHomes)} hint="rumah" icon={Clock} tone="amber" />
         <StatCard label="Total tagihan" value={formatRupiah(totalBilled)} icon={Receipt} tone="blue" />

@@ -106,11 +106,12 @@ export const getDashboardStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const sb = context.supabase;
-    const [h, r] = await Promise.all([
+    const [h, o, p] = await Promise.all([
       sb.from("homes").select("id", { count: "exact", head: true }).eq("is_active", true),
-      sb.from("residents").select("id", { count: "exact", head: true }).eq("is_active", true),
+      sb.from("residents").select("id", { count: "exact", head: true }).eq("is_active", true).eq("resident_type", "owner"),
+      sb.from("residents").select("id", { count: "exact", head: true }).eq("is_active", true).neq("resident_type", "owner"),
     ]);
-    return { activeHomes: h.count ?? 0, activeResidents: r.count ?? 0 };
+    return { activeHomes: h.count ?? 0, activeOwners: o.count ?? 0, activeOccupants: p.count ?? 0 };
   });
 
 /** Creates the 12 monthly invoices of a year for every active home; never duplicates a period. */
