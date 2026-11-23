@@ -39,3 +39,4 @@ use the editor.
 - Use the user's existing Supabase tables (e.g. `notification_logs`) and never drop or rewrite existing tables, data, or RLS. Why: production data for 151 homes already exists.
 - Billing rules (status, remaining balance, amount changes) are pure functions in `src/lib/billing/`; UI and future server code must reuse them. Why: one tested source for money rules.
 - Until the database is connected, billing screens read temporary data from `src/lib/demo/` (seeded, persisted in browser storage). Why: the user asked to test features with temporary data before touching Supabase; replace the store, keep the rules.
+- Home/resident writes go through server functions in `src/lib/residents/residents.functions.ts` (admin check via `current_app_role`, writes as the user under RLS, audit row in `activity_logs` via admin client). Why: activity_logs is read-only for app users and history must never be deleted.

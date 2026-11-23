@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight, Home, QrCode, Receipt } from "lucide-react
 import { notReadyYet } from "@/components/app/notify";
 import { DatabaseNotice, PageHeader, Panel, StatCard, StatusBadge } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth";
 import { formatRupiah, periodLabel } from "@/lib/finance";
 import { BILLING_RULES, RT_INFO } from "@/lib/rt-info";
 import { pageHead } from "@/lib/seo";
@@ -14,11 +15,20 @@ export const Route = createFileRoute("/_app/beranda")({
 });
 
 function ResidentHome() {
+  const { homeId } = useAuth();
   const first = periodLabel(BILLING_RULES.firstPeriod.year, BILLING_RULES.firstPeriod.month);
   return (
     <div>
       <PageHeader title="Halo, Warga RT 007" description={RT_INFO.cluster} />
-      <DatabaseNotice>Data rumah dan tagihan Anda akan tampil setelah akun terhubung.</DatabaseNotice>
+      {homeId ? (
+        <Button asChild variant="outline" className="mb-4 w-full justify-between">
+          <Link to="/rumah/$homeId" params={{ homeId }}>
+            Lihat data rumah & penghuni <ChevronRight />
+          </Link>
+        </Button>
+      ) : (
+        <DatabaseNotice>Akun Anda belum ditautkan ke rumah. Hubungi pengurus RT.</DatabaseNotice>
+      )}
 
       <div className="animate-rise overflow-hidden rounded-3xl bg-gradient-navy p-5 text-navy-foreground shadow-card">
         <div className="flex items-center justify-between">
