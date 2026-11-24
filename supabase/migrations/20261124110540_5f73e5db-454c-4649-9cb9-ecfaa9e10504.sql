@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS tariff_read ON public.tariffs;
+CREATE POLICY tariff_read ON public.tariffs FOR SELECT TO authenticated USING (public.current_app_role() IN ('admin','bendahara','resident','warga'));
