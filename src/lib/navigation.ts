@@ -91,7 +91,7 @@ export function isNavActive(pathname: string, to: AppPath): boolean {
 export function canAccess(role: Role, path: string): boolean {
   const p = normalize(path);
   // House detail: everyone may open it; the database only returns homes the user may see.
-  if (p.startsWith("/rumah/")) return true;
+  if (p.startsWith("/rumah/") || p.startsWith("/kuitansi/")) return true;
   const sub = SUB_PAGE_ACCESS.find((r) => matches(p, r.prefix));
   if (sub) return sub.roles.includes(role);
   const item = NAV_ITEMS.find((n) => matches(p, n.to));

@@ -22,6 +22,7 @@ import { Route as AppRiwayatRouteImport } from './routes/_app/riwayat'
 import { Route as AppTagihanSayaRouteImport } from './routes/_app/tagihan-saya'
 import { Route as AppWargaRouteImport } from './routes/_app/warga'
 import { Route as AppWhatsappRouteImport } from './routes/_app/whatsapp'
+import { Route as AppKuitansiPaymentIdRouteImport } from './routes/_app/kuitansi/$paymentId'
 import { Route as AppLaporanIndexRouteImport } from './routes/_app/laporan/index'
 import { Route as AppLaporanBulananRouteImport } from './routes/_app/laporan/bulanan'
 import { Route as AppLaporanPerubahanNominalRouteImport } from './routes/_app/laporan/perubahan-nominal'
@@ -94,6 +95,11 @@ const AppWhatsappRoute = AppWhatsappRouteImport.update({
   path: '/whatsapp',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppKuitansiPaymentIdRoute = AppKuitansiPaymentIdRouteImport.update({
+  id: '/kuitansi/$paymentId',
+  path: '/kuitansi/$paymentId',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppLaporanIndexRoute = AppLaporanIndexRouteImport.update({
   id: '/laporan/',
   path: '/laporan/',
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/tagihan-saya': typeof AppTagihanSayaRoute
   '/warga': typeof AppWargaRoute
   '/whatsapp': typeof AppWhatsappRoute
+  '/kuitansi/$paymentId': typeof AppKuitansiPaymentIdRoute
   '/laporan/bulanan': typeof AppLaporanBulananRoute
   '/laporan/perubahan-nominal': typeof AppLaporanPerubahanNominalRoute
   '/rumah/$homeId': typeof AppRumahHomeIdRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/tagihan-saya': typeof AppTagihanSayaRoute
   '/warga': typeof AppWargaRoute
   '/whatsapp': typeof AppWhatsappRoute
+  '/kuitansi/$paymentId': typeof AppKuitansiPaymentIdRoute
   '/laporan/bulanan': typeof AppLaporanBulananRoute
   '/laporan/perubahan-nominal': typeof AppLaporanPerubahanNominalRoute
   '/rumah/$homeId': typeof AppRumahHomeIdRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/_app/tagihan-saya': typeof AppTagihanSayaRoute
   '/_app/warga': typeof AppWargaRoute
   '/_app/whatsapp': typeof AppWhatsappRoute
+  '/_app/kuitansi/$paymentId': typeof AppKuitansiPaymentIdRoute
   '/_app/laporan/bulanan': typeof AppLaporanBulananRoute
   '/_app/laporan/perubahan-nominal': typeof AppLaporanPerubahanNominalRoute
   '/_app/rumah/$homeId': typeof AppRumahHomeIdRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/tagihan-saya'
     | '/warga'
     | '/whatsapp'
+    | '/kuitansi/$paymentId'
     | '/laporan/bulanan'
     | '/laporan/perubahan-nominal'
     | '/rumah/$homeId'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/tagihan-saya'
     | '/warga'
     | '/whatsapp'
+    | '/kuitansi/$paymentId'
     | '/laporan/bulanan'
     | '/laporan/perubahan-nominal'
     | '/rumah/$homeId'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/_app/tagihan-saya'
     | '/_app/warga'
     | '/_app/whatsapp'
+    | '/_app/kuitansi/$paymentId'
     | '/_app/laporan/bulanan'
     | '/_app/laporan/perubahan-nominal'
     | '/_app/rumah/$homeId'
@@ -361,6 +373,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWhatsappRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/kuitansi/$paymentId': {
+      id: '/_app/kuitansi/$paymentId'
+      path: '/kuitansi/$paymentId'
+      fullPath: '/kuitansi/$paymentId'
+      preLoaderRoute: typeof AppKuitansiPaymentIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/laporan/': {
       id: '/_app/laporan/'
       path: '/laporan'
@@ -425,6 +444,7 @@ interface AppRouteRouteChildren {
   AppTagihanSayaRoute: typeof AppTagihanSayaRoute
   AppWargaRoute: typeof AppWargaRoute
   AppWhatsappRoute: typeof AppWhatsappRoute
+  AppKuitansiPaymentIdRoute: typeof AppKuitansiPaymentIdRoute
   AppLaporanBulananRoute: typeof AppLaporanBulananRoute
   AppLaporanPerubahanNominalRoute: typeof AppLaporanPerubahanNominalRoute
   AppRumahHomeIdRoute: typeof AppRumahHomeIdRoute
@@ -446,6 +466,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppTagihanSayaRoute: AppTagihanSayaRoute,
   AppWargaRoute: AppWargaRoute,
   AppWhatsappRoute: AppWhatsappRoute,
+  AppKuitansiPaymentIdRoute: AppKuitansiPaymentIdRoute,
   AppLaporanBulananRoute: AppLaporanBulananRoute,
   AppLaporanPerubahanNominalRoute: AppLaporanPerubahanNominalRoute,
   AppRumahHomeIdRoute: AppRumahHomeIdRoute,

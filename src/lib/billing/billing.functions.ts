@@ -183,3 +183,68 @@ export const changeInvoiceAmount = createServerFn({ method: "POST" })
     }
     return { count };
   });
+
+const payInput = z.object({
+  homeId: z.string().uuid(),
+  amount: z.number().int().min(1).max(100_000_000),
+  method: z.enum(["cash", "transfer_mandiri"]),
+  invoiceIds: z.array(z.string().uuid()).max(60).optional(),
+  requestId: z.string().uuid(),
+});
+
+/** Records a verified manual payment (cash / Mandiri transfer) and allocates it oldest-first. */
+export const recordManualPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => payInput.parse(d))
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    const r = await role(sb);
+    if (r !== "admin" && r !== "bendahara") throw new Error("Hanya Admin atau Bendahara yang dapat mencatat pembayaran.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ref = `MAN-${data.requestId}`;
+    const { data: dup } = await supabaseAdmin.from("payments").select("id").eq("gateway_reference", ref).maybeSingle();
+    if (dup) return { paymentId: dup.id };
+    const { allocatePayment } = await import("./payments");
+    const state = await loadState(sb, data.homeId);
+    const allocs = allocatePayment(state, data.homeId, data.amount, data.invoiceIds);
+    const { data: pay, error } = await supabaseAdmin.from("payments").insert({
+      home_id: data.homeId, amount: data.amount, payment_method: data.method, gateway: "manual",
+      gateway_reference: ref, status: "paid", paid_at: new Date().toISOString(),
+    }).select("id").single();
+    if (error) throw new Error(error.message);
+    const { error: aErr } = await supabaseAdmin.from("payment_allocations").insert(allocs.map((a) => ({ payment_id: pay.id, invoice_id: a.invoiceId, amount: a.amount })));
+    if (aErr) throw new Error(aErr.message);
+    for (const a of allocs) {
+      const inv = state.invoices.find((i) => i.id === a.invoiceId)!;
+      const left = inv.amount - state.payments.filter((p) => p.invoiceId === inv.id).reduce((s, p) => s + p.amount, 0) - a.amount;
+      await supabaseAdmin.from("invoices").update({ status: left <= 0 ? "paid" : "partial" }).eq("id", inv.id);
+    }
+    await supabaseAdmin.from("activity_logs").insert({ actor_id: context.userId, activity: "manual_payment_recorded", details: { paymentId: pay.id, homeId: data.homeId, amount: data.amount, method: data.method, allocations: allocs } as unknown as Json });
+    return { paymentId: pay.id };
+  });
+
+export const listPayments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.from("payments")
+      .select("id, amount, payment_method, status, paid_at, gateway_reference, homes(house_code)")
+      .eq("status", "paid").order("paid_at", { ascending: false }).limit(200);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((p) => ({ id: p.id, amount: Number(p.amount), method: p.payment_method ?? "", paidAt: p.paid_at ?? "", ref: p.gateway_reference ?? "", homeCode: (p.homes as unknown as { house_code: string } | null)?.house_code ?? "" }));
+  });
+
+export const getReceipt = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    const { data: p, error } = await sb.from("payments").select("id, home_id, amount, payment_method, paid_at, gateway_reference, homes(house_code)").eq("id", data.id).single();
+    if (error) throw new Error("Kuitansi tidak ditemukan");
+    const { data: al } = await sb.from("payment_allocations").select("amount, invoices(period)").eq("payment_id", p.id);
+    const { data: owner } = await sb.from("residents").select("full_name").eq("home_id", p.home_id).eq("is_active", true).eq("resident_type", "owner").limit(1);
+    return {
+      id: p.id, amount: Number(p.amount), method: p.payment_method ?? "", paidAt: p.paid_at ?? "", ref: p.gateway_reference ?? "",
+      homeCode: (p.homes as unknown as { house_code: string } | null)?.house_code ?? "", owner: owner?.[0]?.full_name ?? "",
+      items: (al ?? []).map((a) => ({ period: (a.invoices as unknown as { period: string } | null)?.period ?? "", amount: Number(a.amount) })).sort((a, b) => a.period.localeCompare(b.period)),
+    };
+  });
