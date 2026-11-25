@@ -3,6 +3,14 @@ import { remainingAmount, sortByPeriod, type BillingState } from "./amount-chang
 export const PAYMENT_METHODS = { cash: "Tunai", transfer_mandiri: "Transfer Bank Mandiri" } as const;
 export type ManualMethod = keyof typeof PAYMENT_METHODS;
 
+/** Status yang diterima kolom payments.status di database (constraint payments_status_check). */
+export const PAYMENT_STATUS = { pending: "pending", succeeded: "succeeded", failed: "failed" } as const;
+
+/** Hanya pembayaran berstatus "succeeded" yang dihitung sebagai uang masuk. */
+export function isPaidPayment(status: string) {
+  return status === PAYMENT_STATUS.succeeded;
+}
+
 export interface Allocation { invoiceId: string; year: number; month: number; amount: number }
 
 /** Allocates a payment to the oldest unpaid invoices of one home first. Never overpays an invoice. */

@@ -15,6 +15,7 @@ import {
   type Invoice,
   type Payment,
 } from "./amount-changes";
+import { PAYMENT_STATUS } from "./payments";
 
 type Sb = SupabaseClient<Database>;
 const CHANGE_ACTIVITY = "invoice_amount_changed";
@@ -59,7 +60,7 @@ async function loadState(sb: Sb, homeId?: string): Promise<BillingState> {
   });
   const { data: tariffs } = await sb.from("tariffs").select("id, amount");
   const allocs = await all((a, b) =>
-    sb.from("payment_allocations").select("id, invoice_id, amount, payments!inner(status, paid_at, gateway_reference)").eq("payments.status", "paid").range(a, b),
+    sb.from("payment_allocations").select("id, invoice_id, amount, payments!inner(status, paid_at, gateway_reference)").eq("payments.status", PAYMENT_STATUS.succeeded).range(a, b),
   );
   const logs = await all((a, b) =>
     sb.from("activity_logs").select("id, created_at, details").eq("activity", CHANGE_ACTIVITY).order("created_at").range(a, b),
@@ -209,7 +210,7 @@ export const recordManualPayment = createServerFn({ method: "POST" })
     const allocs = allocatePayment(state, data.homeId, data.amount, data.invoiceIds);
     const { data: pay, error } = await supabaseAdmin.from("payments").insert({
       home_id: data.homeId, amount: data.amount, payment_method: data.method, gateway: "manual",
-      gateway_reference: ref, status: "paid", paid_at: new Date().toISOString(),
+      gateway_reference: ref, status: PAYMENT_STATUS.succeeded, paid_at: new Date().toISOString(),
     }).select("id").single();
     if (error) throw new Error(error.message);
     const { error: aErr } = await supabaseAdmin.from("payment_allocations").insert(allocs.map((a) => ({ payment_id: pay.id, invoice_id: a.invoiceId, amount: a.amount })));
@@ -228,7 +229,7 @@ export const listPayments = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.from("payments")
       .select("id, amount, payment_method, status, paid_at, gateway_reference, homes(house_code)")
-      .eq("status", "paid").order("paid_at", { ascending: false }).limit(200);
+      .eq("status", PAYMENT_STATUS.succeeded).order("paid_at", { ascending: false }).limit(200);
     if (error) throw new Error(error.message);
     return (data ?? []).map((p) => ({ id: p.id, amount: Number(p.amount), method: p.payment_method ?? "", paidAt: p.paid_at ?? "", ref: p.gateway_reference ?? "", homeCode: (p.homes as unknown as { house_code: string } | null)?.house_code ?? "" }));
   });
@@ -238,7 +239,7 @@ export const getReceipt = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const { data: p, error } = await sb.from("payments").select("id, home_id, amount, payment_method, paid_at, gateway_reference, homes(house_code)").eq("id", data.id).single();
+    const { data: p, error } = await sb.from("payments").select("id, home_id, amount, payment_method, paid_at, gateway_reference, homes(house_code)").eq("id", data.id).eq("status", PAYMENT_STATUS.succeeded).single();
     if (error) throw new Error("Kuitansi tidak ditemukan");
     const { data: al } = await sb.from("payment_allocations").select("amount, invoices(period)").eq("payment_id", p.id);
     const { data: owner } = await sb.from("residents").select("full_name").eq("home_id", p.home_id).eq("is_active", true).eq("resident_type", "owner").limit(1);
