@@ -1,0 +1,9 @@
+GRANT ALL ON public.payments TO service_role;
+GRANT ALL ON public.payment_allocations TO service_role;
+GRANT ALL ON public.invoices TO service_role;
+GRANT ALL ON public.activity_logs TO service_role;
+GRANT ALL ON public.homes TO service_role;
+GRANT ALL ON public.residents TO service_role;
+GRANT ALL ON public.tariffs TO service_role;
+GRANT ALL ON public.profiles TO service_role;
+GRANT ALL ON public.notification_logs TO service_role;
