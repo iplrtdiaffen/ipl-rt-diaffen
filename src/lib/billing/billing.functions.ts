@@ -249,3 +249,19 @@ export const getReceipt = createServerFn({ method: "GET" })
       items: (al ?? []).map((a) => ({ period: (a.invoices as unknown as { period: string } | null)?.period ?? "", amount: Number(a.amount) })).sort((a, b) => a.period.localeCompare(b.period)),
     };
   });
+
+export const listLedgerPayments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const sb = context.supabase;
+    const rows: { id: string; amount: number; method: string; paidAt: string; ref: string; homeCode: string }[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from("payments")
+        .select("id, amount, payment_method, paid_at, gateway_reference, homes(house_code)")
+        .eq("status", PAYMENT_STATUS.succeeded).order("paid_at", { ascending: false }).range(from, from + 999);
+      if (error) throw new Error(error.message);
+      for (const p of data ?? []) rows.push({ id: p.id, amount: Number(p.amount), method: p.payment_method ?? "", paidAt: p.paid_at ?? "", ref: p.gateway_reference ?? "", homeCode: (p.homes as unknown as { house_code: string } | null)?.house_code ?? "" });
+      if ((data ?? []).length < 1000) break;
+    }
+    return rows;
+  });

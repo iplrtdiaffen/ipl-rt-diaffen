@@ -13,7 +13,7 @@ Spesifikasi lengkap: docs/SPESIFIKASI.md
   - [x] Simpan ke Supabase (invoices + riwayat di activity_logs)
 - [ ] 7. Pembayaran QRIS via Midtrans + webhook — menunggu tahap 2 dan kunci Midtrans (sandbox dulu)
 - [ ] 7a. Catat pembayaran manual + kuitansi digital — berikutnya
-- [ ] 8. Pembukuan keuangan (kas tunai & Bank Mandiri) — butuh tabel kas baru (persetujuan)
+- [ ] 8. Pembukuan keuangan — [x] pemasukan IPL otomatis (tunai → kas, transfer → Mandiri); [ ] pengeluaran, saldo awal, transfer internal (butuh tabel kas baru, persetujuan)
 - [ ] 9. Laporan pertanggungjawaban warga (PDF, WhatsApp)
 - [ ] 10. Notifikasi WhatsApp Cloud API (Meta) — menunggu tahap 2 dan kredensial Meta
   - [x] Halaman Pengaturan WhatsApp khusus admin (status, nomor RT, uji koneksi, riwayat) — tampilan

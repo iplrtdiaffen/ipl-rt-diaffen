@@ -32,3 +32,16 @@ export function formatDateTime(iso: string): string {
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat("id-ID").format(value);
 }
+
+export type LedgerPayment = { amount: number; method: string };
+
+// Verified IPL payments become income automatically: cash → kas tunai, transfer_mandiri/qris → Bank Mandiri.
+export function summarizeIplIncome(payments: LedgerPayment[]) {
+  let cash = 0;
+  let bank = 0;
+  for (const p of payments) {
+    if (p.method === "cash") cash += p.amount;
+    else bank += p.amount;
+  }
+  return { total: cash + bank, cash, bank };
+}
