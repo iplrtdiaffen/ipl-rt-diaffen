@@ -38,6 +38,48 @@ export type Database = {
         }
         Relationships: []
       }
+      cash_transactions: {
+        Row: {
+          account: string
+          amount: number
+          category: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          note: string | null
+          occurred_on: string
+          recipient: string | null
+          to_account: string | null
+        }
+        Insert: {
+          account: string
+          amount: number
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          occurred_on?: string
+          recipient?: string | null
+          to_account?: string | null
+        }
+        Update: {
+          account?: string
+          amount?: number
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          occurred_on?: string
+          recipient?: string | null
+          to_account?: string | null
+        }
+        Relationships: []
+      }
       homes: {
         Row: {
           address_detail: string | null
