@@ -43,8 +43,8 @@ export function CashForm({ kind, onClose }: { kind: CashKind | null; onClose: ()
 
   async function submit() {
     if (!kind) return;
-    if (value <= 0) return toast.error("Isi nominal lebih dari 0.");
-    if (kind !== "transfer" && !category) return toast.error("Pilih kategori.");
+    if (value <= 0) { toast.error("Isi nominal lebih dari 0."); return; }
+    if (kind !== "transfer" && !category) { toast.error("Pilih kategori."); return; }
     setBusy(true);
     try {
       await save({ data: { kind, amount: value, account, toAccount: kind === "transfer" ? (account === "cash" ? "bank" : "cash") : null,
