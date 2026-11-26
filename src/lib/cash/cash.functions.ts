@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { validateCashTx, type CashAccount, type CashKind } from "./rules";
+import { isOpening, OPENING_CATEGORY, validateCashTx, type CashAccount, type CashKind } from "./rules";
 
 export type CashRow = { id: string; kind: CashKind; category: string | null; amount: number; account: CashAccount; toAccount: CashAccount | null; occurredOn: string; recipient: string | null; note: string | null; createdAt: string };
 
@@ -33,6 +33,10 @@ export const recordCashTransaction = createServerFn({ method: "POST" })
     if (r !== "admin" && r !== "bendahara") throw new Error("Hanya admin atau bendahara yang bisa mencatat transaksi kas.");
     const err = validateCashTx(data);
     if (err) throw new Error(err);
+    if (isOpening(data)) {
+      const { count } = await table(context.supabase).select("id", { count: "exact", head: true }).eq("kind", "income").eq("category", OPENING_CATEGORY).eq("account", data.account);
+      if ((count ?? 0) > 0) throw new Error("Saldo awal untuk akun ini sudah pernah diisi dan tidak bisa diubah.");
+    }
     const { error } = await table(context.supabase).insert({
       kind: data.kind, category: data.kind === "transfer" ? null : data.category, amount: data.amount, account: data.account,
       to_account: data.kind === "transfer" ? data.toAccount : null, occurred_on: data.occurredOn,

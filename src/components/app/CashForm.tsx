@@ -8,11 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { recordCashTransaction } from "@/lib/cash/cash.functions";
-import type { CashAccount, CashKind } from "@/lib/cash/rules";
+import { OPENING_CATEGORY, type CashAccount, type CashKind } from "@/lib/cash/rules";
+
+export type CashFormKind = CashKind | "opening";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, RT_INFO } from "@/lib/rt-info";
 import { formatRupiah } from "@/lib/finance";
 
-const TITLES: Record<CashKind, string> = { income: "Catat pemasukan (non-IPL)", expense: "Catat pengeluaran", transfer: "Transfer internal" };
+const TITLES: Record<CashFormKind, string> = { opening: "Isi saldo awal", income: "Catat pemasukan (non-IPL)", expense: "Catat pengeluaran", transfer: "Transfer internal" };
 const today = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 
 function Choice<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { v: T; label: string }[] }) {
@@ -25,7 +27,7 @@ function Choice<T extends string>({ value, onChange, options }: { value: T; onCh
   );
 }
 
-export function CashForm({ kind, onClose }: { kind: CashKind | null; onClose: () => void }) {
+export function CashForm({ kind, onClose, openedAccounts = [] }: { kind: CashFormKind | null; onClose: () => void; openedAccounts?: CashAccount[] }) {
   const save = useServerFn(recordCashTransaction);
   const qc = useQueryClient();
   const [amount, setAmount] = useState("");
@@ -44,11 +46,12 @@ export function CashForm({ kind, onClose }: { kind: CashKind | null; onClose: ()
   async function submit() {
     if (!kind) return;
     if (value <= 0) { toast.error("Isi nominal lebih dari 0."); return; }
-    if (kind !== "transfer" && !category) { toast.error("Pilih kategori."); return; }
+    if (kind === "opening" && openedAccounts.includes(account)) { toast.error("Saldo awal akun ini sudah diisi."); return; }
+    if (kind !== "transfer" && kind !== "opening" && !category) { toast.error("Pilih kategori."); return; }
     setBusy(true);
     try {
-      await save({ data: { kind, amount: value, account, toAccount: kind === "transfer" ? (account === "cash" ? "bank" : "cash") : null,
-        category: kind === "transfer" ? null : category, occurredOn: date, recipient: recipient.trim() || null, note: note.trim() || null } });
+      await save({ data: { kind: kind === "opening" ? "income" : kind, amount: value, account, toAccount: kind === "transfer" ? (account === "cash" ? "bank" : "cash") : null,
+        category: kind === "transfer" ? null : kind === "opening" ? OPENING_CATEGORY : category, occurredOn: date, recipient: recipient.trim() || null, note: note.trim() || null } });
       toast.success("Transaksi tersimpan.");
       await qc.invalidateQueries({ queryKey: ["cash-transactions"] });
       reset(); onClose();
@@ -63,7 +66,7 @@ export function CashForm({ kind, onClose }: { kind: CashKind | null; onClose: ()
         <SheetHeader><SheetTitle>{kind ? TITLES[kind] : ""}</SheetTitle></SheetHeader>
         <div className="space-y-4 px-4 pb-6">
           <div className="space-y-2">
-            <Label>{kind === "income" ? "Masuk ke" : kind === "expense" ? "Dibayar dari" : "Arah transfer"}</Label>
+            <Label>{kind === "opening" ? "Akun" : kind === "income" ? "Masuk ke" : kind === "expense" ? "Dibayar dari" : "Arah transfer"}</Label>
             {kind === "transfer" ? (
               <Choice value={account} onChange={setAccount} options={[{ v: "cash", label: "Setor tunai: Kas → Bank" }, { v: "bank", label: "Tarik tunai: Bank → Kas" }]} />
             ) : <Choice value={account} onChange={setAccount} options={accOpts} />}
@@ -73,7 +76,8 @@ export function CashForm({ kind, onClose }: { kind: CashKind | null; onClose: ()
             <Input id="cash-amount" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="contoh: 50000" />
             {value > 0 && <p className="text-xs text-muted-foreground">{formatRupiah(value)}</p>}
           </div>
-          {kind !== "transfer" && (
+          {kind === "opening" && <p className="text-xs text-muted-foreground">Isi jumlah uang riil saat aplikasi mulai dipakai. Saldo awal hanya bisa diisi satu kali per akun{openedAccounts.length ? ` (sudah diisi: ${openedAccounts.map((a) => (a === "cash" ? "Kas tunai" : RT_INFO.bankName)).join(", ")})` : ""}.</p>}
+          {kind !== "transfer" && kind !== "opening" && (
             <div className="space-y-2">
               <Label>Kategori</Label>
               <div className="flex flex-wrap gap-2">

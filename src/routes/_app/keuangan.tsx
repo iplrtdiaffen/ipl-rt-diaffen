@@ -4,9 +4,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeftRight, Banknote, BookOpen, Landmark, Minus, Plus, Scale, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 
 import { useState } from "react";
-import { CashForm } from "@/components/app/CashForm";
+import { CashForm, type CashFormKind } from "@/components/app/CashForm";
 import { listCashTransactions } from "@/lib/cash/cash.functions";
-import { cashSummary, type CashKind } from "@/lib/cash/rules";
+import { cashSummary, isOpening, type CashKind } from "@/lib/cash/rules";
 import { EmptyState, PageHeader, Panel, StatCard } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { closingBalance, formatDateTime, formatRupiah, summarizeIplIncome } from "@/lib/finance";
@@ -25,10 +25,11 @@ function FinancePage() {
   const { data: payments = [], isLoading } = useQuery({ queryKey: ["ledger-payments"], queryFn: () => fetchLedger() });
   const fetchCash = useServerFn(listCashTransactions);
   const { data: txs = [] } = useQuery({ queryKey: ["cash-transactions"], queryFn: () => fetchCash() });
-  const [form, setForm] = useState<CashKind | null>(null);
+  const [form, setForm] = useState<CashFormKind | null>(null);
+  const openedAccounts = txs.filter(isOpening).map((t) => t.account);
   const ipl = summarizeIplIncome(payments);
   const sum = cashSummary(ipl, txs);
-  const opening = 0;
+  const opening = sum.opening;
   const income = ipl.total + sum.otherIncome;
   const expense = sum.expense;
   const byCat = (kind: CashKind, c: string) => txs.filter((t) => t.kind === kind && t.category === c).reduce((a, t) => a + t.amount, 0);
@@ -51,7 +52,7 @@ function FinancePage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatCard label="Saldo awal" value={formatRupiah(opening)} icon={Wallet} />
+        <button type="button" className="text-left" onClick={() => setForm("opening")}><StatCard label="Saldo awal" value={formatRupiah(opening)} hint={openedAccounts.length < 2 ? "Ketuk untuk mengisi" : "Sudah diisi"} icon={Wallet} /></button>
         <StatCard label="Total pemasukan" value={formatRupiah(income)} icon={TrendingUp} tone="green" />
         <StatCard label="Total pengeluaran" value={formatRupiah(expense)} icon={TrendingDown} tone="red" />
         <StatCard label="Saldo akhir" value={formatRupiah(closingBalance(opening, income, expense))} hint="Awal + masuk − keluar" icon={Scale} tone="blue" />
@@ -121,7 +122,7 @@ function FinancePage() {
           </ul>
         )}
       </Panel>
-      <CashForm kind={form} onClose={() => setForm(null)} />
+      <CashForm kind={form} onClose={() => setForm(null)} openedAccounts={openedAccounts} />
     </div>
   );
 }

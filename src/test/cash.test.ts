@@ -14,7 +14,13 @@ describe("buku kas", () => {
   });
   it("setor tunai memindahkan saldo tanpa mengubah total", () => {
     const s = cashSummary({ cash: 100000, bank: 0 }, [{ kind: "transfer", amount: 100000, account: "cash", toAccount: "bank" }]);
-    expect(s).toEqual({ cash: 0, bank: 100000, otherIncome: 0, expense: 0 });
+    expect(s).toEqual({ cash: 0, bank: 100000, otherIncome: 0, expense: 0, opening: 0 });
+  });
+  it("saldo awal menambah saldo akun tetapi tidak dihitung sebagai pemasukan", () => {
+    const s = cashSummary({ cash: 0, bank: 0 }, [{ kind: "income", amount: 500000, account: "bank", category: "Saldo awal" }]);
+    expect(s.bank).toBe(500000);
+    expect(s.opening).toBe(500000);
+    expect(s.otherIncome).toBe(0);
   });
   it("transfer ke akun yang sama ditolak", () => {
     expect(validateCashTx({ kind: "transfer", amount: 1000, account: "cash", toAccount: "cash" })).not.toBeNull();
