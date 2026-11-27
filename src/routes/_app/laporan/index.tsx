@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ChevronRight, FileSpreadsheet, FileText, History, Megaphone, Receipt } from "lucide-react";
+import { ChevronRight, FileSpreadsheet, FileText, History, Megaphone, Receipt, Wallet } from "lucide-react";
 
 import { notReadyYet } from "@/components/app/notify";
 import { PageHeader, Panel } from "@/components/app/ui";
@@ -43,6 +43,14 @@ function ReportsPage() {
       )}
 
       <div className="mb-5 grid gap-3 md:grid-cols-2">
+        <Link to="/laporan/kas" className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors hover:border-accent">
+          <span className="grid size-10 place-items-center rounded-lg bg-primary-soft text-primary"><Wallet className="size-5" /></span>
+          <span className="flex-1">
+            <span className="block font-semibold">Rekap kas bulanan</span>
+            <span className="block text-xs text-muted-foreground">Saldo awal, pemasukan, pengeluaran, saldo akhir · cetak & WhatsApp</span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
         <Link to="/laporan/bulanan" className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors hover:border-accent">
           <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent"><Receipt className="size-5" /></span>
           <span className="flex-1">

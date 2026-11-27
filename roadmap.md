@@ -14,7 +14,7 @@ Spesifikasi lengkap: docs/SPESIFIKASI.md
 - [ ] 7. Pembayaran QRIS via Midtrans + webhook — menunggu tahap 2 dan kunci Midtrans (sandbox dulu)
 - [ ] 7a. Catat pembayaran manual + kuitansi digital — berikutnya
 - [ ] 8. Pembukuan keuangan — [x] pemasukan IPL otomatis (tunai → kas, transfer → Mandiri); [ ] pengeluaran, saldo awal, transfer internal (butuh tabel kas baru, persetujuan)
-- [ ] 9. Laporan pertanggungjawaban warga (PDF, WhatsApp)
+- [x] 9. Rekap kas bulanan (cetak PDF, salin WhatsApp) — publikasi ke warga belum
 - [ ] 10. Notifikasi WhatsApp Cloud API (Meta) — menunggu tahap 2 dan kredensial Meta
   - [x] Halaman Pengaturan WhatsApp khusus admin (status, nomor RT, uji koneksi, riwayat) — tampilan
   - [ ] Pengiriman di server aplikasi; token Meta disimpan sebagai rahasia server
