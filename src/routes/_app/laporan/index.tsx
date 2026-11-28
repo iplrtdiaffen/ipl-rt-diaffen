@@ -12,14 +12,14 @@ export const Route = createFileRoute("/_app/laporan/")({
 });
 
 const REPORTS = [
-  { title: "Laporan harian", desc: "Transaksi per hari", to: "/laporan/kas" },
-  { title: "Laporan bulanan", desc: "Ringkasan per bulan", to: "/laporan/kas" },
-  { title: "Laporan tahunan", desc: "Ringkasan per tahun", to: "/laporan/kas" },
-  { title: "Pemasukan per kategori", desc: "IPL, iuran, sumbangan, lainnya", to: "/laporan/kas" },
-  { title: "Pengeluaran per kategori", desc: "Kebersihan, honor, perawatan, dll.", to: "/laporan/kas" },
-  { title: "Saldo kas & rekening", desc: "Kas tunai dan Bank Mandiri", to: "/laporan/kas" },
-  { title: "Rekap pembayaran IPL", desc: "Per rumah per periode", to: "/laporan/bulanan" },
-  { title: "Rekap tunggakan warga", desc: "Rumah dengan tagihan belum lunas", to: "/laporan/bulanan" },
+  { title: "Laporan harian", desc: "Transaksi per hari", tampil: null },
+  { title: "Laporan bulanan", desc: "Ringkasan per bulan", tampil: null },
+  { title: "Laporan tahunan", desc: "Ringkasan per tahun", tampil: null },
+  { title: "Pemasukan per kategori", desc: "IPL, iuran, sumbangan, lainnya", tampil: null },
+  { title: "Pengeluaran per kategori", desc: "Kebersihan, honor, perawatan, dll.", tampil: null },
+  { title: "Saldo kas & rekening", desc: "Kas tunai dan Bank Mandiri", tampil: null },
+  { title: "Rekap pembayaran IPL", desc: "Per rumah per periode", tampil: "semua" },
+  { title: "Rekap tunggakan warga", desc: "Rumah dengan tagihan belum lunas", tampil: "tunggakan" },
 ] as const;
 
 function ReportsPage() {
@@ -50,7 +50,7 @@ function ReportsPage() {
           </span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </Link>
-        <Link to="/laporan/bulanan" className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors hover:border-accent">
+        <Link to="/laporan/bulanan" search={{ tampil: "semua" }} className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors hover:border-accent">
           <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent"><Receipt className="size-5" /></span>
           <span className="flex-1">
             <span className="block font-semibold">Rekap tagihan bulanan</span>
@@ -72,7 +72,7 @@ function ReportsPage() {
 
       <div className="grid gap-3 md:grid-cols-2">
         {REPORTS.map((r) => (
-          <Link key={r.title} to={r.to} className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors hover:border-accent">
+          <Link key={r.title} {...(r.tampil ? { to: "/laporan/bulanan" as const, search: { tampil: r.tampil } } : { to: "/laporan/kas" as const })} className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors hover:border-accent">
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{r.title}</span>
               <span className="block text-xs text-muted-foreground">{r.desc}</span>

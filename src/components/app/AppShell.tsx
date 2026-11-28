@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background md:flex">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
+      <aside className="print:hidden sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
         <div className="border-b border-sidebar-border px-5 py-5 text-sidebar-accent-foreground">
           <Brand />
         </div>
@@ -92,7 +92,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-navy px-4 py-3 text-navy-foreground md:hidden">
+        <header className="print:hidden sticky top-0 z-30 flex items-center justify-between gap-3 bg-navy px-4 py-3 text-navy-foreground md:hidden">
           <Brand />
           <span className="rounded-full bg-navy-foreground/10 px-3 py-1 text-xs font-medium">
             {ROLE_LABELS[role]}
@@ -105,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-safe shadow-float md:hidden">
+      <nav className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-safe shadow-float md:hidden">
         <div className="grid grid-cols-5">
           {primary.map((item) => {
             const Icon = item.icon;
