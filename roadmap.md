@@ -2,6 +2,8 @@
 
 Spesifikasi lengkap: docs/SPESIFIKASI.md
 
+- [ ] 11. Manajemen akun warga dan bendahara oleh admin (daftar akun, email/kata sandi, hubungan rumah, validasi akses)
+
 - [x] 1. Struktur tampilan dan navigasi aplikasi
 - [x] 2. Integrasi Supabase yang sudah ada (terhubung)
 - [x] 3. Login dan hak akses (email + kata sandi, peran dari profiles)
