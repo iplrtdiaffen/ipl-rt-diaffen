@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { supabase } from "@/integrations/supabase/client";
 import type { Role } from "./navigation";
 
-// Maps the role stored in the existing `profiles` table to the app's menu roles.
+// Roles are protected in user_roles and resolved by current_app_role.
 export function toAppRole(dbRole: string | null | undefined): Role | null {
   if (dbRole === "admin") return "admin";
   if (dbRole === "bendahara") return "bendahara";
@@ -39,19 +39,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (active) setState(EMPTY);
         return;
       }
-      const { data } = await supabase
-        .from("profiles")
-        .select("full_name, role, home_id")
-        .eq("id", userId)
-        .maybeSingle();
+      const [profile, appRole] = await Promise.all([
+        supabase.from("profiles").select("full_name, home_id").eq("id", userId).maybeSingle(),
+        supabase.rpc("current_app_role"),
+      ]);
       if (!active) return;
       setState({
         loading: false,
         userId,
         email,
-        fullName: data?.full_name ?? null,
-        role: toAppRole(data?.role),
-        homeId: data?.home_id ?? null,
+        fullName: profile.data?.full_name ?? null,
+        role: appRole.error ? null : toAppRole(appRole.data),
+        homeId: profile.data?.home_id ?? null,
       });
     };
 
