@@ -75,7 +75,7 @@ export const createAccount = createServerFn({ method: "POST" })
     }
     const { error: provisionError } = await supabaseAdmin.rpc("provision_app_account", {
       p_user_id: created.user.id, p_actor_id: context.userId,
-      p_full_name: data.fullName, p_role: data.role, p_home_id: data.homeId,
+      p_full_name: data.fullName, p_role: data.role, p_home_id: data.homeId as string, // bendahara: null (SQL accepts null; generated type is too strict)
     });
     if (provisionError) {
       // Compensate only the brand-new incomplete account, never an existing user.
