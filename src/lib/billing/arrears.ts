@@ -26,3 +26,8 @@ export function arrearsUpTo(state: BillingState, year: number, month: number, to
   }
   return [...byHome.values()].sort((a, b) => a.code.localeCompare(b.code, "id", { numeric: true }));
 }
+
+/** Rumah dengan tunggakan minimal `minMonths` bulan (default 2 bulan ≈ ≥ 60 hari) — daftar untuk petugas sampah. */
+export function longArrears(rows: ArrearsRow[], minMonths = 2): ArrearsRow[] {
+  return rows.filter((r) => r.months.length >= minMonths);
+}

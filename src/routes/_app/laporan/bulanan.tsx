@@ -7,7 +7,7 @@ import { STATUS_BADGE, StatCard, StatusBadge } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { STATUS_LABELS, invoiceStatus, paidTotal, remainingAmount } from "@/lib/billing/amount-changes";
-import { arrearsUpTo } from "@/lib/billing/arrears";
+import { arrearsUpTo, longArrears } from "@/lib/billing/arrears";
 import { useBilling } from "@/lib/billing/use-billing";
 import { formatDateTime, formatRupiah, periodLabel } from "@/lib/finance";
 import { BILLING_RULES, RT_INFO } from "@/lib/rt-info";
@@ -18,8 +18,9 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 type View = "semua" | "tunggakan";
 
 export const Route = createFileRoute("/_app/laporan/bulanan")({
-  validateSearch: (search: Record<string, unknown>): { tampil: View } => ({
+  validateSearch: (search: Record<string, unknown>): { tampil: View; saring?: "sampah" } => ({
     tampil: search["tampil"] === "tunggakan" ? "tunggakan" : "semua",
+    ...(search["saring"] === "sampah" ? { saring: "sampah" as const } : {}),
   }),
   head: () => pageHead("Rekap Pembayaran IPL & Tunggakan", "Rekap pembayaran IPL per rumah dan daftar rumah yang belum lunas, siap cetak dan dibagikan ke WhatsApp."),
   component: MonthlyRecap,
@@ -29,7 +30,8 @@ const monthName = (m: number) => periodLabel(2000, m).replace(" 2000", "");
 
 function MonthlyRecap() {
   const state = useBilling().state;
-  const { tampil } = Route.useSearch();
+  const { tampil, saring } = Route.useSearch();
+  const isGarbage = saring === "sampah";
   const navigate = Route.useNavigate();
   const [month, setMonth] = useState(new Date().getFullYear() === YEAR ? new Date().getMonth() + 1 : 1);
   const [printedAt, setPrintedAt] = useState(() => new Date().toISOString());
@@ -51,7 +53,8 @@ function MonthlyRecap() {
         .sort((a, b) => (a.home?.code ?? "").localeCompare(b.home?.code ?? "", "id", { numeric: true })),
     [state, month],
   );
-  const arrears = useMemo(() => arrearsUpTo(state, YEAR, month, new Date()), [state, month]);
+  const allArrears = useMemo(() => arrearsUpTo(state, YEAR, month, new Date()), [state, month]);
+  const arrears = useMemo(() => (isGarbage ? longArrears(allArrears) : allArrears), [allArrears, isGarbage]);
 
   const totalDue = rows.reduce((s, r) => s + r.inv.amount, 0);
   const totalPaid = rows.reduce((s, r) => s + r.paid, 0);
@@ -61,7 +64,21 @@ function MonthlyRecap() {
   const arrearsTotal = arrears.reduce((s, r) => s + r.total, 0);
   const monthsText = (ms: { month: number }[]) => ms.map((m) => monthName(m.month)).join(", ");
 
-  const waText = isArrears
+  const garbageText = [
+    `*Daftar Penangguhan Pengambilan Sampah ${header}*`,
+    `Sampai periode: ${period}`,
+    "",
+    "Yth. Petugas Sampah, berikut rumah dengan tunggakan IPL 2 bulan atau lebih:",
+    ...(arrears.length === 0 ? ["Tidak ada rumah yang ditangguhkan bulan ini."] : arrears.map((r, i) => `${i + 1}. ${r.code} (${r.months.length} bulan belum bayar)`)),
+    "",
+    `Total: ${arrears.length} rumah`,
+    "Catatan: Pengambilan sampah ditangguhkan sementara sampai ada konfirmasi pelunasan dari Pengurus RT.",
+    "Terima kasih atas kerja samanya 🙏",
+    "",
+    `_Laporan dari Sistem Aplikasi ${RT_INFO.appName}_`,
+  ].join("\n");
+
+  const waText = isGarbage && isArrears ? garbageText : isArrears
     ? [
         `*Rekap Tunggakan IPL ${header}*`,
         `Sampai periode: ${period}`,
@@ -119,6 +136,21 @@ function MonthlyRecap() {
         ))}
       </div>
 
+      {isArrears && (
+        <div className="mb-3 grid grid-cols-2 gap-2 print:hidden" role="group" aria-label="Saring tunggakan">
+          {([undefined, "sampah"] as const).map((f) => (
+            <button
+              key={f ?? "semua"}
+              aria-pressed={saring === f}
+              onClick={() => navigate({ to: ".", search: f ? { tampil, saring: f } : { tampil } })}
+              className={`rounded-xl border px-2 py-2 text-xs font-semibold ${saring === f ? "border-accent bg-accent-soft text-accent" : "bg-card text-muted-foreground"}`}
+            >
+              {f ? "Tunggakan ≥ 2 bulan (Petugas Sampah)" : "Semua tunggakan"}
+            </button>
+          ))}
+        </div>
+      )}
+
       <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
         <SelectTrigger className="mb-4 h-11 rounded-xl bg-card md:w-64 print:hidden" aria-label="Pilih periode">
           <SelectValue />
@@ -144,14 +176,14 @@ function MonthlyRecap() {
           <div className="text-xs text-muted-foreground">{RT_INFO.address}</div>
           <div className="font-bold">{header}</div>
           <div className="mt-1 text-sm font-semibold">
-            {isArrears ? `Rekap Tunggakan Warga · sampai ${period}` : `Rekap Pembayaran IPL · ${period}`}
+            {isArrears ? (isGarbage ? `Lembar Petugas Sampah · Tunggakan ≥ 2 bulan · sampai ${period}` : `Rekap Tunggakan Warga · sampai ${period}`) : `Rekap Pembayaran IPL · ${period}`}
           </div>
         </header>
 
         {isArrears ? (
           <>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b py-3 text-sm font-semibold">
-              <span>{arrears.length} rumah belum lunas</span>
+              <span>{arrears.length} rumah {isGarbage ? "ditangguhkan sementara" : "belum lunas"}</span>
               <span className="tabular">{formatRupiah(arrearsTotal)}</span>
             </div>
             {arrears.length === 0 ? (
@@ -224,7 +256,11 @@ function MonthlyRecap() {
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2 print:hidden">
         <Button variant="outline" onClick={() => { setPrintedAt(new Date().toISOString()); setTimeout(() => window.print(), 50); }}><Printer /> Cetak / simpan PDF</Button>
-        <Button variant="accent" onClick={() => copyText(waText, "Ringkasan disalin. Tempel di grup WhatsApp.")}><Copy /> Salin ke WhatsApp</Button>
+        {isGarbage && isArrears ? (
+          <Button variant="accent" onClick={() => copyText(garbageText, "Daftar disalin. Tempel di chat petugas sampah.")}><Copy /> Salin untuk Petugas Sampah</Button>
+        ) : (
+          <Button variant="accent" onClick={() => copyText(waText, "Ringkasan disalin. Tempel di grup WhatsApp.")}><Copy /> Salin ke WhatsApp</Button>
+        )}
       </div>
     </div>
   );

@@ -24,3 +24,11 @@ describe("rekap tunggakan warga", () => {
     expect(arrearsUpTo(state, 2027, 1, today).map((r) => r.code)).toEqual(["A-10"]);
   });
 });
+
+import { longArrears } from "@/lib/billing/arrears";
+describe("daftar petugas sampah", () => {
+  it("hanya rumah dengan tunggakan 2 bulan atau lebih", () => {
+    const rows = arrearsUpTo(state, 2027, 2, today);
+    expect(longArrears(rows).map((r) => r.code)).toEqual(["A-10"]);
+  });
+});
