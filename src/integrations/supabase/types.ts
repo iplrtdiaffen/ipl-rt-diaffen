@@ -383,6 +383,39 @@ export type Database = {
         }
         Relationships: []
       }
+      resident_registration_catalog: {
+        Row: {
+          account_kind: string
+          available: boolean
+          created_at: string
+          home_id: string
+          house_code: string
+          is_active: boolean
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          account_kind: string
+          available: boolean
+          created_at?: string
+          home_id: string
+          house_code: string
+          is_active: boolean
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          account_kind?: string
+          available?: boolean
+          created_at?: string
+          home_id?: string
+          house_code?: string
+          is_active?: boolean
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
       residents: {
         Row: {
           change_note: string | null

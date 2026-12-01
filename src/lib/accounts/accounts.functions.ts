@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { accountInput, requireAccountAdmin } from "./rules";
+import { z } from "zod";
+import { accountInput, requireAccountAdmin, usernameInput } from "./rules";
 
 async function authorize(supabase: SupabaseClient<Database>) {
   const { data, error } = await supabase.rpc("current_app_role");
@@ -46,6 +47,11 @@ export const listAccounts = createServerFn({ method: "GET" })
         confirmed: users.get(p.id)?.confirmed ?? false,
       })),
       homes,
+      slots: await (async () => {
+        const { data, error } = await context.supabase.from("resident_account_slots").select("id,home_id,username,account_kind,user_id,status,full_name,phone,created_at").order("username");
+        if (error) throw new Error("Gagal memuat slot akun warga");
+        return (data ?? []).map((s) => ({ ...s, houseCode: houseMap.get(s.home_id) ?? "" }));
+      })(),
     };
   });
 
@@ -54,15 +60,6 @@ export const createAccount = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => accountInput.parse(input))
   .handler(async ({ data, context }) => {
     await authorize(context.supabase);
-    if (data.homeId) {
-      const [home, linked] = await Promise.all([
-        context.supabase.from("homes").select("id").eq("id", data.homeId).eq("is_active", true).maybeSingle(),
-        context.supabase.from("profiles").select("id").eq("home_id", data.homeId).limit(1),
-      ]);
-      if (home.error || linked.error) throw new Error("Gagal memeriksa rumah");
-      if (!home.data) throw new Error("Rumah aktif tidak ditemukan");
-      if (linked.data?.length) throw new Error("Rumah ini sudah memiliki akun utama");
-    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Confirm ONLY this admin-created account; never change global Auth settings.
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
@@ -75,14 +72,51 @@ export const createAccount = createServerFn({ method: "POST" })
     }
     const { error: provisionError } = await supabaseAdmin.rpc("provision_app_account", {
       p_user_id: created.user.id, p_actor_id: context.userId,
-      p_full_name: data.fullName, p_role: data.role, p_home_id: data.homeId as string, // bendahara: null (SQL accepts null; generated type is too strict)
+      p_full_name: data.fullName, p_role: data.role, p_home_id: data.homeId as string, // staff: SQL accepts null; generated RPC type is too strict
     });
     if (provisionError) {
       // Compensate only the brand-new incomplete account, never an existing user.
-      const { error: cleanupError } = await supabaseAdmin.auth.admin.deleteUser(created.user.id);
+      await supabaseAdmin.from("profiles").delete().eq("id", created.user.id);
+      const { error: cleanupError } = await supabaseAdmin.auth.admin.deleteUser(created.user.id, true);
       if (cleanupError) throw new Error("Profil akun gagal disimpan; akun belum memiliki akses. Hubungi admin untuk pemeriksaan.");
       if (provisionError.message.includes("sudah memiliki akun utama")) throw new Error("Rumah ini sudah memiliki akun utama");
       throw new Error("Profil akun gagal disimpan. Tidak ada akun baru yang diaktifkan; silakan coba lagi.");
     }
     return { id: created.user.id, email: data.email, fullName: data.fullName };
+  });
+
+const slotActionInput = z.object({ username: usernameInput, userId: z.string().uuid() });
+
+export const approveResident = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => slotActionInput.parse(input))
+  .handler(async ({ data, context }) => {
+    await authorize(context.supabase);
+    const { data: slot } = await context.supabase.from("resident_account_slots").select("user_id,status").eq("username", data.username).maybeSingle();
+    if (!slot || slot.user_id !== data.userId || slot.status !== "pending") throw new Error("Permohonan sudah berubah. Muat ulang daftar akun.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Confirmation alone does not grant data access: only the atomic RPC assigns a role/home.
+    const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { email_confirm: true, ban_duration: "none" });
+    if (authError) throw new Error("Akun belum dapat diaktifkan. Coba lagi.");
+    const { error } = await supabaseAdmin.rpc("approve_resident_slot", { p_username: data.username, p_actor_id: context.userId });
+    if (error) throw new Error("Persetujuan belum tersimpan. Periksa pemilik resmi rumah dan coba lagi.");
+    return { username: data.username };
+  });
+
+export const removeResidentLogin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => slotActionInput.parse(input))
+  .handler(async ({ data, context }) => {
+    await authorize(context.supabase);
+    const { data: slot } = await context.supabase.from("resident_account_slots").select("user_id,status").eq("username", data.username).maybeSingle();
+    if (!slot || slot.user_id !== data.userId) throw new Error("Akun sudah berubah. Muat ulang daftar akun.");
+    const { data: roles, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", data.userId);
+    if (roleError || roles?.some((r) => r.role !== "resident" && r.role !== "warga")) throw new Error("Akun pengurus tidak boleh dihapus melalui slot warga.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Soft-delete Auth credentials, retaining its opaque ID so historical actor references stay intact.
+    const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(data.userId, true);
+    if (authError) throw new Error("Login belum dapat dihapus. Silakan coba lagi.");
+    const { error } = await supabaseAdmin.rpc("release_resident_slot", { p_username: data.username, p_actor_id: context.userId, p_user_id: data.userId });
+    if (error) throw new Error("Login sudah ditutup, tetapi slot belum kosong. Coba hapus lagi untuk menyelesaikannya.");
+    return { username: data.username };
   });
