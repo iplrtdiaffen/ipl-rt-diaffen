@@ -2,7 +2,7 @@
 
 Spesifikasi lengkap: docs/SPESIFIKASI.md
 
-- [ ] 11. Manajemen akun warga dan bendahara oleh admin (daftar akun, email/kata sandi, hubungan rumah, validasi akses; akun langsung aktif tanpa konfirmasi email)
+- [ ] 11. Pendaftaran mandiri warga: 302 slot pemilik/penghuni, persetujuan Ketua RT, sinkronisasi WhatsApp, hapus login tanpa menghapus data rumah/keuangan; akun pengurus dibuat admin.
 
 - [x] 1. Struktur tampilan dan navigasi aplikasi
 - [x] 2. Integrasi Supabase yang sudah ada (terhubung)
