@@ -308,6 +308,66 @@ export type Database = {
           },
         ]
       }
+      resident_account_slots: {
+        Row: {
+          account_kind: string
+          created_at: string
+          full_name: string | null
+          home_id: string
+          id: string
+          phone: string | null
+          resident_id: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+          username: string
+          whatsapp_enabled: boolean
+        }
+        Insert: {
+          account_kind: string
+          created_at?: string
+          full_name?: string | null
+          home_id: string
+          id?: string
+          phone?: string | null
+          resident_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          username: string
+          whatsapp_enabled?: boolean
+        }
+        Update: {
+          account_kind?: string
+          created_at?: string
+          full_name?: string | null
+          home_id?: string
+          id?: string
+          phone?: string | null
+          resident_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          username?: string
+          whatsapp_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resident_account_slots_home_id_fkey"
+            columns: ["home_id"]
+            isOneToOne: false
+            referencedRelation: "homes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resident_account_slots_resident_id_fkey"
+            columns: ["resident_id"]
+            isOneToOne: false
+            referencedRelation: "residents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       resident_import: {
         Row: {
           full_name: string
@@ -429,6 +489,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_resident_slot: {
+        Args: { p_actor_id: string; p_username: string }
+        Returns: undefined
+      }
       change_home_owner: {
         Args: {
           p_effective_date: string
@@ -436,6 +500,16 @@ export type Database = {
           p_new_full_name: string
         }
         Returns: string
+      }
+      claim_resident_slot: {
+        Args: {
+          p_full_name: string
+          p_phone: string
+          p_user_id: string
+          p_username: string
+          p_whatsapp_enabled: boolean
+        }
+        Returns: undefined
       }
       current_app_role: { Args: never; Returns: string }
       current_home_id: { Args: never; Returns: string }
@@ -448,6 +522,20 @@ export type Database = {
           p_user_id: string
         }
         Returns: undefined
+      }
+      release_resident_slot: {
+        Args: { p_actor_id: string; p_user_id: string; p_username: string }
+        Returns: undefined
+      }
+      resident_registration_directory: {
+        Args: never
+        Returns: {
+          account_kind: string
+          available: boolean
+          home_id: string
+          house_code: string
+          username: string
+        }[]
       }
       test_ipl: { Args: never; Returns: string }
     }
