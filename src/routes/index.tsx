@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Building2, Loader2, Lock } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -10,6 +10,7 @@ import { homePathFor } from "@/lib/navigation";
 import { useAuth } from "@/lib/auth";
 import { RT_INFO } from "@/lib/rt-info";
 import { pageHead } from "@/lib/seo";
+import { loginEmail } from "@/lib/accounts/rules";
 
 export const Route = createFileRoute("/")({
   head: () =>
@@ -36,13 +37,16 @@ function LoginPage() {
     e.preventDefault();
     setError(null);
     if (!email.trim() || !password) {
-      setError("Isi email dan kata sandi.");
+      setError("Isi username atau email dan kata sandi.");
       return;
     }
     setSubmitting(true);
-    const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setSubmitting(false);
-    if (err) setError("Email atau kata sandi salah.");
+    try {
+      const { error: err } = await supabase.auth.signInWithPassword({ email: loginEmail(email), password });
+      if (err) setError("Username/email atau kata sandi salah, atau akun belum disetujui Ketua RT.");
+    } catch {
+      setError("Periksa username/email Anda atau coba lagi saat koneksi tersedia.");
+    } finally { setSubmitting(false); }
   };
 
   return (
@@ -87,7 +91,7 @@ function LoginPage() {
         <div className="mx-auto w-full max-w-sm">
           <h2 className="text-xl font-bold">Masuk</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Gunakan akun yang diberikan oleh pengurus RT.
+            Warga masuk dengan username rumah; pengurus memakai email.
           </p>
 
           <form
@@ -95,14 +99,14 @@ function LoginPage() {
             onSubmit={onSubmit}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Username atau email</Label>
               <Input
                 id="email"
-                type="email"
-                autoComplete="email"
+                type="text"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@email.com"
+                placeholder="D1-1-1 atau email pengurus"
                 className="h-12 rounded-xl"
               />
             </div>
@@ -132,6 +136,8 @@ function LoginPage() {
               {submitting ? <Loader2 className="animate-spin" /> : <Lock />} Masuk
             </Button>
           </form>
+          <Button asChild variant="outline" className="mt-3 h-12 w-full"><Link to="/daftar">Daftar Akun Warga</Link></Button>
+          <p className="mt-4 text-center text-xs text-muted-foreground">Lupa kata sandi akun warga? Hubungi Ketua RT.</p>
 
         </div>
       </section>
