@@ -22,6 +22,7 @@ export type Database = {
           details: Json | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           activity: string
           actor_id?: string | null
@@ -52,6 +53,7 @@ export type Database = {
           recipient: string | null
           to_account: string | null
         }
+        ComputedFields: never
         Insert: {
           account: string
           amount: number
@@ -89,6 +91,7 @@ export type Database = {
           id: string
           is_active: boolean | null
         }
+        ComputedFields: never
         Insert: {
           address_detail?: string | null
           block_name?: string | null
@@ -118,6 +121,7 @@ export type Database = {
           status: string
           tariff_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string | null
@@ -166,6 +170,7 @@ export type Database = {
           provider_reference: string | null
           sent_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           home_id?: string | null
@@ -203,6 +208,7 @@ export type Database = {
           invoice_id: string
           payment_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           id?: string
@@ -244,6 +250,7 @@ export type Database = {
           payment_method: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string | null
@@ -284,6 +291,7 @@ export type Database = {
           id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           full_name?: string | null
@@ -323,6 +331,7 @@ export type Database = {
           username: string
           whatsapp_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           account_kind: string
           created_at?: string
@@ -373,6 +382,7 @@ export type Database = {
           full_name: string
           house_code: string
         }
+        ComputedFields: never
         Insert: {
           full_name: string
           house_code: string
@@ -394,6 +404,7 @@ export type Database = {
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           account_kind: string
           available: boolean
@@ -432,6 +443,7 @@ export type Database = {
           valid_until: string | null
           whatsapp_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           change_note?: string | null
           created_at?: string | null
@@ -481,6 +493,7 @@ export type Database = {
           effective_until: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string | null
@@ -505,6 +518,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           role: string
@@ -544,8 +558,8 @@ export type Database = {
         }
         Returns: undefined
       }
-      current_app_role: { Args: never; Returns: string }
-      current_home_id: { Args: never; Returns: string }
+      current_app_role: { Args: Record<PropertyKey, never>; Returns: string }
+      current_home_id: { Args: Record<PropertyKey, never>; Returns: string }
       provision_app_account: {
         Args: {
           p_actor_id: string
@@ -561,7 +575,7 @@ export type Database = {
         Returns: undefined
       }
       resident_registration_directory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           account_kind: string
           available: boolean
@@ -570,7 +584,7 @@ export type Database = {
           username: string
         }[]
       }
-      test_ipl: { Args: never; Returns: string }
+      test_ipl: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never
