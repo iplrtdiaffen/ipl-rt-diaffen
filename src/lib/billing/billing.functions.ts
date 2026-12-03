@@ -265,3 +265,52 @@ export const listLedgerPayments = createServerFn({ method: "GET" })
     }
     return rows;
   });
+
+/** The signed-in resident's own home: billing state, household names. RLS limits rows to current_home_id(). */
+export const getMyHome = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const sb = context.supabase;
+    const { data: homeId } = await sb.rpc("current_home_id");
+    if (!homeId) return null;
+    const state = await loadState(sb, homeId as string);
+    const { data: people } = await sb.from("residents").select("full_name, resident_type").eq("home_id", homeId as string).eq("is_active", true);
+    const owners = (people ?? []).filter((p) => p.resident_type === "owner").map((p) => p.full_name);
+    const occupants = (people ?? []).filter((p) => p.resident_type !== "owner").map((p) => p.full_name);
+    return { homeId: homeId as string, state, owners, occupants };
+  });
+
+/** Succeeded payments of the signed-in resident's home (RLS-scoped). */
+export const listMyPayments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const sb = context.supabase;
+    const { data: homeId } = await sb.rpc("current_home_id");
+    if (!homeId) return [];
+    const { data, error } = await sb.from("payments")
+      .select("id, amount, payment_method, paid_at, gateway_reference, payment_allocations(amount, invoices(period))")
+      .eq("home_id", homeId as string).eq("status", PAYMENT_STATUS.succeeded).order("paid_at", { ascending: false }).limit(200);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((p) => ({
+      id: p.id, amount: Number(p.amount), method: p.payment_method ?? "", paidAt: p.paid_at ?? "", ref: p.gateway_reference ?? "",
+      periods: ((p.payment_allocations ?? []) as unknown as { invoices: { period: string } | null }[]).map((a) => a.invoices?.period ?? "").filter(Boolean).sort(),
+    }));
+  });
+
+/** Monthly RT cash summary for every signed-in user: totals only, no names or row details. */
+export const getPublicCashReport = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ year: z.number().int().min(2020).max(2100), month: z.number().int().min(1).max(12) }).parse(d))
+  .handler(async ({ data, context }) => {
+    if (!(await role(context.supabase))) throw new Error("Akun belum aktif");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { monthlyCashReport } = await import("@/lib/cash/report");
+    const pays = await all((a, b) => supabaseAdmin.from("payments").select("amount, payment_method, paid_at").eq("status", PAYMENT_STATUS.succeeded).range(a, b));
+    const txs = await all((a, b) => supabaseAdmin.from("cash_transactions").select("kind, amount, account, to_account, category, occurred_on").range(a, b));
+    const r = monthlyCashReport(
+      data.year, data.month,
+      pays.map((p) => ({ amount: Number(p.amount), method: p.payment_method ?? "", paidAt: p.paid_at ?? "" })),
+      txs.map((t) => ({ kind: t.kind as "income", amount: Number(t.amount), account: t.account as "cash", toAccount: (t.to_account as "cash" | null) ?? null, category: t.category, occurredOn: t.occurred_on })),
+    );
+    return { openingTotal: r.openingTotal, iplTotal: r.iplTotal, otherIncome: r.otherIncome, incomeTotal: r.incomeTotal, expense: r.expense, expenseTotal: r.expenseTotal, closingTotal: r.closingTotal, closing: r.closing };
+  });
