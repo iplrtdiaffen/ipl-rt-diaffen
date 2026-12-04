@@ -484,6 +484,37 @@ export type Database = {
           },
         ]
       }
+      rt_bank_account: {
+        Row: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          id: boolean
+          transfer_note: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_name?: string
+          account_number?: string
+          bank_name?: string
+          id?: boolean
+          transfer_note?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          bank_name?: string
+          id?: boolean
+          transfer_note?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       tariffs: {
         Row: {
           amount: number

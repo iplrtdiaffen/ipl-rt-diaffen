@@ -25,3 +25,6 @@ Spesifikasi lengkap: docs/SPESIFIKASI.md
   - [ ] Catat ke notification_logs yang sudah ada (nomor, jenis, waktu, status, ID pesan Meta); cegah kirim ganda
   - [ ] Kirim ulang manual oleh admin/bendahara; hanya ke nomor valid yang sudah setuju; template disetujui Meta
   - [ ] Tidak kirim pesan sungguhan sebelum admin memasukkan kredensial dan mengaktifkan
+- [x] 13. Rekening Bank RT di Pengaturan (admin) + tampil di akun warga dengan tombol salin
+- [ ] 14. Upload bukti transfer warga + ACC bendahara/Ketua RT (berikutnya)
+- [ ] 15. Pilih bulan yang dibayar (centang/paket) — ditunda atas permintaan pengguna

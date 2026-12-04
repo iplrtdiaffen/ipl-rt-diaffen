@@ -1,7 +1,9 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ChevronRight, MessageCircle, QrCode, Receipt } from "lucide-react";
 
+import { BankAccountForm } from "@/components/app/BankAccountForm";
 import { notReadyYet } from "@/components/app/notify";
+import { useAuth } from "@/lib/auth";
 import { PageHeader, Panel, SoonNote, StatusBadge } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +17,7 @@ export const Route = createFileRoute("/_app/pengaturan")({
 });
 
 function SettingsPage() {
+  const { role } = useAuth();
   return (
     <div>
       <PageHeader title="Pengaturan" description="Hanya dapat diubah oleh Admin / Ketua RT" />
@@ -46,6 +49,8 @@ function SettingsPage() {
             <Button type="submit" className="w-full">Simpan tarif</Button>
           </form>
         </Panel>
+
+        <BankAccountForm canEdit={role === "admin"} />
 
         <Panel title="Pembayaran QRIS" action={<QrCode className="size-4 text-muted-foreground" />}>
           <div className="flex items-center justify-between">
