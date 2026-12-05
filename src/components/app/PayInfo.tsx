@@ -3,13 +3,18 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Panel } from "@/components/app/ui";
+import { TransferProof } from "@/components/app/TransferProof";
 import { Button } from "@/components/ui/button";
+import { remainingAmount } from "@/lib/billing/amount-changes";
+import { useMyHome } from "@/lib/resident/use-my-home";
 import { digitsOnly } from "@/lib/settings/bank-account";
 import { useBankAccount } from "@/lib/settings/use-bank-account";
 
 export function PayInfo() {
   const { data: bank, isLoading } = useBankAccount();
   const [copied, setCopied] = useState(false);
+  const { data: my } = useMyHome();
+  const outstanding = my ? my.state.invoices.reduce((s, i) => s + remainingAmount(i, my.state.payments), 0) : 0;
 
   async function copy(number: string) {
     try {
@@ -32,7 +37,7 @@ export function PayInfo() {
         <li className="flex gap-3">
           <Landmark className="mt-0.5 size-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <b>Transfer {bank?.bankName ?? "bank"}</b> — ke rekening resmi RT, lalu kirim bukti transfer ke Bendahara untuk dicatat.
+            <b>Transfer {bank?.bankName ?? "bank"}</b> — ke rekening resmi RT, lalu unggah bukti transfer di bawah. Tagihan lunas setelah diverifikasi pengurus.
             {bank ? (
               <div className="mt-2 rounded-xl border bg-muted/50 p-3">
                 <div className="text-xs text-muted-foreground">{bank.bankName}</div>
@@ -47,6 +52,7 @@ export function PayInfo() {
             ) : (
               !isLoading && <p className="mt-1 text-xs text-muted-foreground">Nomor rekening belum diisi pengurus RT.</p>
             )}
+            {my && <TransferProof homeId={my.homeId} outstanding={outstanding} />}
           </div>
         </li>
       </ul>

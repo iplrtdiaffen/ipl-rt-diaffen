@@ -198,18 +198,21 @@ export const recordManualPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => payInput.parse(d))
   .handler(async ({ data, context }) => {
-    const sb = context.supabase;
-    const r = await role(sb);
+    const r = await role(context.supabase);
     if (r !== "admin" && r !== "bendahara") throw new Error("Hanya Admin atau Bendahara yang dapat mencatat pembayaran.");
+    return applyManualPayment(context.supabase, context.userId, data.homeId, data.amount, data.method, `MAN-${data.requestId}`, data.invoiceIds);
+  });
+
+/** Shared write path: succeeded payment + oldest-first allocations + invoice status + audit row. Idempotent by ref. */
+async function applyManualPayment(sb: Sb, actorId: string, homeId: string, amount: number, method: string, ref: string, invoiceIds?: string[], extra?: Record<string, unknown>) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const ref = `MAN-${data.requestId}`;
     const { data: dup } = await supabaseAdmin.from("payments").select("id").eq("gateway_reference", ref).maybeSingle();
     if (dup) return { paymentId: dup.id };
     const { allocatePayment } = await import("./payments");
-    const state = await loadState(sb, data.homeId);
-    const allocs = allocatePayment(state, data.homeId, data.amount, data.invoiceIds);
+    const state = await loadState(sb, homeId);
+    const allocs = allocatePayment(state, homeId, amount, invoiceIds);
     const { data: pay, error } = await supabaseAdmin.from("payments").insert({
-      home_id: data.homeId, amount: data.amount, payment_method: data.method, gateway: "manual",
+      home_id: homeId, amount, payment_method: method, gateway: "manual",
       gateway_reference: ref, status: PAYMENT_STATUS.succeeded, paid_at: new Date().toISOString(),
     }).select("id").single();
     if (error) throw new Error(error.message);
@@ -220,8 +223,93 @@ export const recordManualPayment = createServerFn({ method: "POST" })
       const left = inv.amount - state.payments.filter((p) => p.invoiceId === inv.id).reduce((s, p) => s + p.amount, 0) - a.amount;
       await supabaseAdmin.from("invoices").update({ status: left <= 0 ? "paid" : "partial" }).eq("id", inv.id);
     }
-    await supabaseAdmin.from("activity_logs").insert({ actor_id: context.userId, activity: "manual_payment_recorded", details: { paymentId: pay.id, homeId: data.homeId, amount: data.amount, method: data.method, allocations: allocs } as unknown as Json });
+    await supabaseAdmin.from("activity_logs").insert({ actor_id: actorId, activity: "manual_payment_recorded", details: { paymentId: pay.id, homeId, amount, method, allocations: allocs, ...extra } as unknown as Json });
     return { paymentId: pay.id };
+}
+
+const PROOF_BUCKET = "payment-proofs";
+
+/** Resident submits a transfer confirmation with a proof photo already uploaded to their home folder. */
+export const submitTransferProof = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    amount: z.number().int().min(1).max(100_000_000),
+    transferDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    senderName: z.string().trim().min(2).max(100),
+    proofPath: z.string().min(5).max(300),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: homeId } = await context.supabase.rpc("current_home_id");
+    if (!homeId) throw new Error("Akun Anda belum ditautkan ke rumah.");
+    if (!data.proofPath.startsWith(`${homeId}/`)) throw new Error("Bukti transfer tidak valid.");
+    const state = await loadState(context.supabase, homeId as string);
+    const { remainingAmount } = await import("./amount-changes");
+    const open = state.invoices.reduce((s, i) => s + remainingAmount(i, state.payments), 0);
+    if (data.amount > open) throw new Error(`Nominal melebihi sisa tagihan (${open.toLocaleString("id-ID")}).`);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("payment_submissions").insert({
+      home_id: homeId as string, submitted_by: context.userId, amount: data.amount,
+      transfer_date: data.transferDate, sender_name: data.senderName, proof_path: data.proofPath,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+type SubmissionRow = { id: string; home_id: string; amount: number; transfer_date: string; sender_name: string; proof_path: string; status: string; reject_reason: string | null; created_at: string; payment_id: string | null; homes?: { house_code: string } | null };
+const mapSub = (r: SubmissionRow) => ({ id: r.id, homeId: r.home_id, homeCode: r.homes?.house_code ?? "", amount: Number(r.amount), transferDate: r.transfer_date, senderName: r.sender_name, proofPath: r.proof_path, status: r.status, rejectReason: r.reject_reason ?? "", createdAt: r.created_at, paymentId: r.payment_id ?? "" });
+
+/** Resident's own confirmations (RLS-scoped). */
+export const listMySubmissions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.from("payment_submissions")
+      .select("id, home_id, amount, transfer_date, sender_name, proof_path, status, reject_reason, created_at, payment_id")
+      .order("created_at", { ascending: false }).limit(20);
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as SubmissionRow[]).map(mapSub);
+  });
+
+/** Pending confirmations for admin/bendahara, with short-lived proof image links. */
+export const listPendingSubmissions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const r = await role(context.supabase);
+    if (r !== "admin" && r !== "bendahara") return [];
+    const { data, error } = await context.supabase.from("payment_submissions")
+      .select("id, home_id, amount, transfer_date, sender_name, proof_path, status, reject_reason, created_at, payment_id, homes(house_code)")
+      .eq("status", "pending").order("created_at").limit(100);
+    if (error) throw new Error(error.message);
+    const rows = ((data ?? []) as unknown as SubmissionRow[]).map(mapSub);
+    return Promise.all(rows.map(async (row) => {
+      const { data: signed } = await context.supabase.storage.from(PROOF_BUCKET).createSignedUrl(row.proofPath, 3600);
+      return { ...row, proofUrl: signed?.signedUrl ?? "" };
+    }));
+  });
+
+/** Admin/bendahara approves (records the payment) or rejects (with reason) a transfer confirmation. */
+export const reviewSubmission = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    id: z.string().uuid(),
+    decision: z.enum(["approve", "reject"]),
+    reason: z.string().trim().max(300).optional(),
+  }).refine((v) => v.decision === "approve" || (v.reason ?? "").length >= 3, { message: "Alasan penolakan wajib diisi" }).parse(d))
+  .handler(async ({ data, context }) => {
+    const r = await role(context.supabase);
+    if (r !== "admin" && r !== "bendahara") throw new Error("Hanya Ketua RT atau Bendahara yang dapat memverifikasi.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: sub, error } = await supabaseAdmin.from("payment_submissions").select("*").eq("id", data.id).single();
+    if (error || !sub) throw new Error("Konfirmasi tidak ditemukan");
+    if (sub.status !== "pending") throw new Error("Konfirmasi ini sudah diproses.");
+    const now = new Date().toISOString();
+    if (data.decision === "reject") {
+      await supabaseAdmin.from("payment_submissions").update({ status: "rejected", reject_reason: data.reason ?? null, reviewed_by: context.userId, reviewed_at: now }).eq("id", sub.id).eq("status", "pending");
+      await supabaseAdmin.from("activity_logs").insert({ actor_id: context.userId, activity: "transfer_proof_rejected", details: { submissionId: sub.id, homeId: sub.home_id, amount: sub.amount, reason: data.reason ?? null } as Json });
+      return { paymentId: "" };
+    }
+    const res = await applyManualPayment(context.supabase, context.userId, sub.home_id, Number(sub.amount), "transfer_mandiri", `TRF-${sub.id}`, undefined, { submissionId: sub.id });
+    await supabaseAdmin.from("payment_submissions").update({ status: "approved", payment_id: res.paymentId, reviewed_by: context.userId, reviewed_at: now }).eq("id", sub.id);
+    return res;
   });
 
 export const listPayments = createServerFn({ method: "GET" })

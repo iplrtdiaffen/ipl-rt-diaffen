@@ -5,6 +5,7 @@ import { QrCode, ShieldCheck, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { PendingTransfers } from "@/components/app/PendingTransfers";
 import { EmptyState, PageHeader, Panel, StatusBadge } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,7 @@ function PaymentsPage() {
     <div>
       <PageHeader title="Pembayaran" description="Pencatatan manual & kuitansi"
         actions={<Button variant="accent" onClick={() => setOpen(true)}><Wallet /> Catat pembayaran</Button>} />
+      <PendingTransfers />
       <div className="mb-5 grid gap-3 md:grid-cols-2">
         <Panel>
           <div className="flex items-start gap-3">

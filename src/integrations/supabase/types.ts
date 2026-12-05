@@ -238,6 +238,73 @@ export type Database = {
           },
         ]
       }
+      payment_submissions: {
+        Row: {
+          amount: number
+          created_at: string
+          home_id: string
+          id: string
+          payment_id: string | null
+          proof_path: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sender_name: string
+          status: string
+          submitted_by: string
+          transfer_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          home_id: string
+          id?: string
+          payment_id?: string | null
+          proof_path: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender_name: string
+          status?: string
+          submitted_by: string
+          transfer_date: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          home_id?: string
+          id?: string
+          payment_id?: string | null
+          proof_path?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender_name?: string
+          status?: string
+          submitted_by?: string
+          transfer_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_submissions_home_id_fkey"
+            columns: ["home_id"]
+            isOneToOne: false
+            referencedRelation: "homes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_submissions_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number

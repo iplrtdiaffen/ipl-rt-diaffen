@@ -28,3 +28,4 @@ Spesifikasi lengkap: docs/SPESIFIKASI.md
 - [x] 13. Rekening Bank RT di Pengaturan (admin) + tampil di akun warga dengan tombol salin
 - [ ] 14. Upload bukti transfer warga + ACC bendahara/Ketua RT (berikutnya)
 - [ ] 15. Pilih bulan yang dibayar (centang/paket) — ditunda atas permintaan pengguna
+- [x] Warga unggah bukti transfer; Bendahara/Ketua RT setujui (tagihan lunas + kuitansi) atau tolak dengan alasan
