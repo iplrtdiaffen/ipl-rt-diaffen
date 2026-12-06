@@ -29,3 +29,6 @@ Spesifikasi lengkap: docs/SPESIFIKASI.md
 - [ ] 14. Upload bukti transfer warga + ACC bendahara/Ketua RT (berikutnya)
 - [ ] 15. Pilih bulan yang dibayar (centang/paket) — ditunda atas permintaan pengguna
 - [x] Warga unggah bukti transfer; Bendahara/Ketua RT setujui (tagihan lunas + kuitansi) atau tolak dengan alasan
+- [ ] 16. Pengingat Dashboard pengurus untuk bukti transfer warga dan pendaftar baru yang menunggu ACC
+- [ ] 17. Pemasukan non-IPL: kuitansi otomatis untuk tunai dan foto bukti wajib untuk transfer
+- [ ] 18. Transfer internal: bukti wajib untuk kas ke bank; pengajuan dan ACC Ketua RT untuk bank ke kas sebelum saldo berubah
