@@ -6,15 +6,18 @@ import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { MOBILE_PRIMARY_COUNT, ROLE_LABELS, isNavActive, navForRole, type NavItem } from "@/lib/navigation";
 import { useAppRole, useAuth } from "@/lib/auth";
+import logoAsset from "@/assets/logo-rt007.png.asset.json";
 import { RT_INFO } from "@/lib/rt-info";
 import { cn } from "@/lib/utils";
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent font-bold text-accent-foreground">
-        07
-      </div>
+      <img
+        src={logoAsset.url}
+        alt="Logo IPL RT 007 Diaffen BSI"
+        className="size-10 shrink-0 rounded-full bg-white object-cover ring-1 ring-white/50"
+      />
       {!compact && (
         <div className="leading-tight">
           <div className="text-sm font-bold">{RT_INFO.shortName}</div>

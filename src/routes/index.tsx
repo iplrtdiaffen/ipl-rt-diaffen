@@ -3,6 +3,7 @@ import { Building2, Loader2, Lock } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import logoAsset from "@/assets/logo-rt007.png.asset.json";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,9 +54,11 @@ function LoginPage() {
     <div className="min-h-screen bg-background md:grid md:grid-cols-2">
       <section className="relative overflow-hidden bg-gradient-navy px-6 pb-16 pt-10 text-navy-foreground md:flex md:flex-col md:justify-between md:p-12">
         <div className="flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-xl bg-accent text-lg font-extrabold text-accent-foreground">
-            07
-          </div>
+          <img
+            src={logoAsset.url}
+            alt="Logo IPL RT 007 Diaffen BSI"
+            className="size-12 shrink-0 rounded-full bg-white object-cover ring-1 ring-white/50"
+          />
           <div className="leading-tight">
             <div className="font-bold">{RT_INFO.shortName}</div>
             <div className="text-xs text-navy-muted">

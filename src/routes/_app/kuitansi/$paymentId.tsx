@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Printer } from "lucide-react";
 
 import { Panel } from "@/components/app/ui";
+import logoAsset from "@/assets/logo-rt007.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { getReceipt } from "@/lib/billing/billing.functions";
 import { PAYMENT_METHODS } from "@/lib/billing/payments";
@@ -27,7 +28,12 @@ function ReceiptPage() {
     <div className="mx-auto max-w-md">
       <Panel>
         <div className="border-b pb-3 text-center">
-          <div className="text-lg font-bold text-primary">KUITANSI PEMBAYARAN IPL</div>
+          <img
+            src={logoAsset.url}
+            alt="Logo IPL RT 007 Diaffen BSI"
+            className="mx-auto size-14 rounded-full bg-white object-cover ring-1 ring-border"
+          />
+          <div className="mt-2 text-lg font-bold text-primary">KUITANSI PEMBAYARAN IPL</div>
           <div className="text-sm font-semibold">{RT_INFO.rt} {RT_INFO.rw} · {RT_INFO.cluster}</div>
           <div className="text-xs text-muted-foreground">{RT_INFO.address}</div>
         </div>
