@@ -25,6 +25,8 @@ import { pageHead } from "@/lib/seo";
 import { homeSummary, invoiceStatus, paidTotal } from "@/lib/billing/amount-changes";
 import { getDashboardStats } from "@/lib/billing/billing.functions";
 import { useBilling } from "@/lib/billing/use-billing";
+import { navForRole } from "@/lib/navigation";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () =>
@@ -52,6 +54,23 @@ function Dashboard() {
         title={role === "admin" ? "Dashboard Admin" : "Dashboard Bendahara"}
         description={`${RT_INFO.rt} ${RT_INFO.rw} · ${RT_INFO.cluster}`}
       />
+
+      <section aria-label="Menu cepat" className="mb-6 rounded-2xl border bg-card p-4 shadow-xs">
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Menu Cepat</h2>
+        <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6 lg:grid-cols-9">
+          {navForRole(role).filter((i) => i.to !== "/dashboard").map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link key={item.to} to={item.to} className="flex flex-col items-center gap-1.5 text-center">
+                <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+                  <Icon className="size-6" />
+                </span>
+                <span className="text-[11px] font-medium leading-tight">{item.short}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="mb-5 flex items-center gap-3 rounded-2xl bg-gradient-navy p-4 text-navy-foreground shadow-card">
         <CalendarClock className="size-8 shrink-0 text-accent" />

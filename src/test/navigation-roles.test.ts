@@ -6,8 +6,14 @@ import { closingBalance } from "@/lib/finance";
 describe("hak akses menu", () => {
   it("admin melihat sembilan menu utama ditambah WhatsApp", () => {
     expect(navForRole("admin").map((i) => i.label)).toEqual([
-      "Dashboard", "Data Rumah", "Data Warga", "Tagihan IPL", "Pembayaran",
-      "Keuangan RT", "Laporan", "Pengaturan", "Manajemen Akun", "WhatsApp",
+      "Dashboard", "Data Warga", "Pembayaran", "Keuangan RT", "Data Rumah",
+      "Tagihan IPL", "Laporan", "Pengaturan", "Manajemen Akun", "WhatsApp",
+    ]);
+  });
+
+  it("toolbar bawah pengurus: Dashboard, Warga, Pembayaran, Keuangan RT", () => {
+    expect(navForRole("bendahara").slice(0, 4).map((i) => i.short)).toEqual([
+      "Dashboard", "Warga", "Pembayaran", "Keuangan",
     ]);
   });
 

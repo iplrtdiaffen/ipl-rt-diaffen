@@ -52,11 +52,11 @@ const WARGA: readonly Role[] = ["warga"];
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/dashboard", label: "Dashboard", short: "Dashboard", icon: LayoutDashboard, roles: STAFF },
-  { to: "/rumah", label: "Data Rumah", short: "Rumah", icon: Building2, roles: STAFF },
   { to: "/warga", label: "Data Warga", short: "Warga", icon: Users, roles: STAFF },
-  { to: "/tagihan", label: "Tagihan IPL", short: "Tagihan", icon: Receipt, roles: STAFF },
-  { to: "/pembayaran", label: "Pembayaran", short: "Bayar", icon: Wallet, roles: STAFF },
+  { to: "/pembayaran", label: "Pembayaran", short: "Pembayaran", icon: Wallet, roles: STAFF },
   { to: "/keuangan", label: "Keuangan RT", short: "Keuangan", icon: BarChart3, roles: STAFF },
+  { to: "/rumah", label: "Data Rumah", short: "Rumah", icon: Building2, roles: STAFF },
+  { to: "/tagihan", label: "Tagihan IPL", short: "Tagihan", icon: Receipt, roles: STAFF },
   { to: "/laporan", label: "Laporan", short: "Laporan", icon: FileText, roles: STAFF },
   { to: "/pengaturan", label: "Pengaturan", short: "Pengaturan", icon: Settings, roles: ADMIN },
   { to: "/akun", label: "Manajemen Akun", short: "Akun", icon: ShieldCheck, roles: ADMIN },
